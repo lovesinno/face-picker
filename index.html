@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>選臉器</title>
+<meta name="claude:search" content="看示意圖挑臉型、眼型、髮型等特徵，組出人像生圖的英文提示詞。可以隨機搭配、儲存角色卡，手機和電腦都能用。類似遊戲的捏臉系統。">
+<style>
+:root{--bg:#14161a;--panel:#1c1f25;--line:#2c313a;--tx:#e8eaee;--mut:#8b93a1;--ac:#ffb454;--ac2:#4fd1c5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.5 -apple-system,"PingFang TC","Microsoft JhengHei",sans-serif;height:100vh;display:grid;grid-template-columns:150px 1fr 360px;overflow:hidden}
+nav{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:10px 0}
+nav h1{font-size:15px;margin:4px 14px 10px;color:var(--ac)}
+nav button{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:var(--tx);padding:9px 14px;text-align:left;cursor:pointer;font:inherit}
+nav button:hover{background:#242831}
+nav button.on{background:#2a2f39;border-left:3px solid var(--ac);padding-left:11px}
+nav button .v{font-size:11px;color:var(--ac2);max-width:60px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main{overflow:auto;padding:16px 18px}
+main h2{margin:0 0 2px;font-size:18px}
+main .hint{color:var(--mut);margin:0 0 14px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:10px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:.12s}
+.card:hover{border-color:#4a5262;transform:translateY(-1px)}
+.card.on{border-color:var(--ac);box-shadow:0 0 0 2px #ffb45433}
+.card img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#0d0e11}
+.card .ph{aspect-ratio:3/4;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;color:#3b4250;background:repeating-linear-gradient(45deg,#181b20,#181b20 8px,#1c1f25 8px,#1c1f25 16px)}
+.card .t{padding:7px 9px 8px}
+.card .t b{display:block;font-size:14px}
+.card .t span{color:var(--mut);font-size:11px;line-height:1.35;display:block;margin-top:2px}
+.card .nopic{color:#6b7380;font-size:10px}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:14px}
+aside h3{margin:0 0 8px;font-size:14px;color:var(--ac)}
+.row{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.btn{background:#2a2f39;color:var(--tx);border:1px solid #3a414d;border-radius:8px;padding:7px 11px;cursor:pointer;font:inherit}
+.btn:hover{background:#343b47}
+.btn.pri{background:var(--ac);color:#1a1100;border-color:var(--ac);font-weight:700}
+.sum{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:12px}
+.chip{background:#252a33;border:1px solid #343b47;border-radius:999px;padding:2px 9px;font-size:12px}
+.chip em{color:var(--mut);font-style:normal;margin-right:4px}
+textarea{width:100%;background:#101216;color:#cfd5df;border:1px solid var(--line);border-radius:8px;padding:9px;font:12px/1.5 ui-monospace,Menlo,monospace;resize:vertical}
+input[type=text]{background:#101216;color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;width:140px}
+.saved{display:flex;justify-content:space-between;align-items:center;background:#22262e;border-radius:8px;padding:6px 9px;margin-bottom:5px}
+.saved button{margin-left:4px;padding:3px 8px;font-size:12px}
+.tog{display:flex;gap:6px;margin-bottom:12px}
+.tog button{flex:1}
+.tog .on{background:var(--ac);color:#1a1100;border-color:var(--ac);font-weight:700}
+.msg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#000c;padding:8px 16px;border-radius:999px;opacity:0;transition:.2s;pointer-events:none}
+.msg.show{opacity:1}
+small.note{color:var(--mut);display:block;margin:6px 0 12px;line-height:1.5}
+.card .sp{aspect-ratio:3/4;background-color:#0d0e11;background-repeat:no-repeat}
+#mbar,#mtop{display:none}
+dialog{background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:12px;width:min(520px,92vw)}
+dialog textarea{margin-bottom:10px}
+@media (max-width:760px){
+  body{display:block;height:auto;overflow:visible;padding:0 env(safe-area-inset-right) calc(76px + env(safe-area-inset-bottom)) env(safe-area-inset-left)}
+  nav{position:sticky;top:0;z-index:5;display:flex;gap:4px;overflow-x:auto;border:0;border-bottom:1px solid var(--line);padding:env(safe-area-inset-top) 8px 0}
+  nav h1{display:none}
+  nav button{flex:0 0 auto;width:auto;flex-direction:column;justify-content:center;padding:8px 10px;min-height:52px}
+  nav button.on{border-left:0;border-bottom:3px solid var(--ac);padding-left:10px}
+  main{overflow:visible;padding:12px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .card:hover{transform:none}
+  aside{overflow:visible;border-left:0;border-top:1px solid var(--line)}
+  #mtop{display:flex;margin:12px 12px 0}
+  #gtog,aside h3:first-child{display:none}
+  .btn{min-height:42px}
+  input[type=text],textarea{font-size:16px}
+  #mbar{display:flex;gap:8px;position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--panel);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+  #mbar .pri{flex:1}
+  .msg{bottom:96px;z-index:7}
+}
+</style>
+</head>
+<body>
+<nav id="nav"><h1>選臉器</h1></nav>
+<div class="tog" id="mtop"></div>
+<main><h2 id="ct"></h2><p class="hint" id="ch"></p><div class="grid" id="grid"></div></main>
+<aside>
+  <h3>性別</h3>
+  <div class="tog" id="gtog"></div>
+  <div class="row">
+    <button class="btn pri" id="rand">🎲 隨機搭配</button>
+    <button class="btn" id="reset">清空</button>
+  </div>
+  <h3>目前選擇</h3>
+  <div class="sum" id="sum"></div>
+  <h3>英文提示詞（給生圖）</h3>
+  <textarea id="en" rows="9" readonly></textarea>
+  <div class="row" style="margin-top:6px">
+    <button class="btn pri" id="cpEn">複製提示詞</button>
+  </div>
+  <small class="note">網頁本身不生圖。選好後按「複製提示詞」，貼到你自己的 AI 生圖工具（Midjourney、GPT、Gemini 等）即可。</small>
+  <h3>角色卡</h3>
+  <div class="row"><input type="text" id="nm" placeholder="角色名稱"><button class="btn" id="save">儲存目前組合</button></div>
+  <div id="saved"></div>
+  <div class="row"><button class="btn" id="exp">匯出</button><button class="btn" id="imp">匯入</button></div>
+</aside>
+<div class="msg" id="msg"></div>
+<div id="mbar"><button class="btn" id="mrand">🎲 隨機</button><button class="btn pri" id="mcp">複製提示詞</button></div>
+<dialog id="dlg"><p id="dt"></p><textarea id="dx" rows="8"></textarea><div class="row"><button class="btn pri" id="dok">確定</button><button class="btn" id="dno">關閉</button></div></dialog>
+
+<script>const SPRITES={"acc/f_beanie":["acc_f",0.0,0.0,7],"acc/f_beret":["acc_f",25.0,0.0,7],"acc/f_bglasses":["acc_f",50.0,0.0,7],"acc/f_bucket":["acc_f",75.0,0.0,7],"acc/f_cap":["acc_f",100.0,0.0,7],"acc/f_catg":["acc_f",0.0,16.667,7],"acc/f_choker":["acc_f",25.0,16.667,7],"acc/f_clearg":["acc_f",50.0,16.667,7],"acc/f_clip":["acc_f",75.0,16.667,7],"acc/f_crossear":["acc_f",100.0,16.667,7],"acc/f_dangle":["acc_f",0.0,33.333,7],"acc/f_earbud":["acc_f",25.0,33.333,7],"acc/f_earring":["acc_f",50.0,33.333,7],"acc/f_glasses":["acc_f",75.0,33.333,7],"acc/f_goldg":["acc_f",100.0,33.333,7],"acc/f_hairband":["acc_f",0.0,50.0,7],"acc/f_halfg":["acc_f",25.0,50.0,7],"acc/f_headphones":["acc_f",50.0,50.0,7],"acc/f_hoop":["acc_f",75.0,50.0,7],"acc/f_mask":["acc_f",100.0,50.0,7],"acc/f_multiear":["acc_f",0.0,66.667,7],"acc/f_necklace":["acc_f",25.0,66.667,7],"acc/f_neckphones":["acc_f",50.0,66.667,7],"acc/f_pearl":["acc_f",75.0,66.667,7],"acc/f_ribbon":["acc_f",100.0,66.667,7],"acc/f_rimless":["acc_f",0.0,83.333,7],"acc/f_roundg":["acc_f",25.0,83.333,7],"acc/f_scarf":["acc_f",50.0,83.333,7],"acc/f_sunglass":["acc_f",75.0,83.333,7],"acc/f_sunhead":["acc_f",100.0,83.333,7],"acc/f_sweatband":["acc_f",0.0,100.0,7],"acc/f_tie":["acc_f",25.0,100.0,7],"acc/f_tortoise":["acc_f",50.0,100.0,7],"acc/m_beanie":["acc_m",0.0,0.0,6],"acc/m_bglasses":["acc_m",25.0,0.0,6],"acc/m_bucket":["acc_m",50.0,0.0,6],"acc/m_cap":["acc_m",75.0,0.0,6],"acc/m_clearg":["acc_m",100.0,0.0,6],"acc/m_clip":["acc_m",0.0,20.0,6],"acc/m_crossear":["acc_m",25.0,20.0,6],"acc/m_earbud":["acc_m",50.0,20.0,6],"acc/m_earring":["acc_m",75.0,20.0,6],"acc/m_glasses":["acc_m",100.0,20.0,6],"acc/m_goldg":["acc_m",0.0,40.0,6],"acc/m_halfg":["acc_m",25.0,40.0,6],"acc/m_headphones":["acc_m",50.0,40.0,6],"acc/m_hoop":["acc_m",75.0,40.0,6],"acc/m_mask":["acc_m",100.0,40.0,6],"acc/m_multiear":["acc_m",0.0,60.0,6],"acc/m_necklace":["acc_m",25.0,60.0,6],"acc/m_neckphones":["acc_m",50.0,60.0,6],"acc/m_pearl":["acc_m",75.0,60.0,6],"acc/m_rimless":["acc_m",100.0,60.0,6],"acc/m_roundg":["acc_m",0.0,80.0,6],"acc/m_scarf":["acc_m",25.0,80.0,6],"acc/m_sunglass":["acc_m",50.0,80.0,6],"acc/m_sunhead":["acc_m",75.0,80.0,6],"acc/m_sweatband":["acc_m",100.0,80.0,6],"acc/m_tie":["acc_m",0.0,100.0,6],"acc/m_tortoise":["acc_m",25.0,100.0,6],"age/f_adult":["age_f",0.0,0,1],"age/f_teen":["age_f",25.0,0,1],"age/f_young":["age_f",50.0,0,1],"age/m_adult":["age_m",0.0,0,1],"age/m_teen":["age_m",25.0,0,1],"age/m_young":["age_m",50.0,0,1],"brows/f_arch":["brows_f",0.0,0.0,4],"brows/f_closebrow":["brows_f",25.0,0.0,4],"brows/f_crescent":["brows_f",50.0,0.0,4],"brows/f_higharch":["brows_f",75.0,0.0,4],"brows/f_kstraight":["brows_f",100.0,0.0,4],"brows/f_longthin":["brows_f",0.0,33.333,4],"brows/f_peak":["brows_f",25.0,33.333,4],"brows/f_sad":["brows_f",50.0,33.333,4],"brows/f_shortthick":["brows_f",75.0,33.333,4],"brows/f_sparse":["brows_f",100.0,33.333,4],"brows/f_straight":["brows_f",0.0,66.667,4],"brows/f_sword":["brows_f",25.0,66.667,4],"brows/f_thick":["brows_f",50.0,66.667,4],"brows/f_thin":["brows_f",75.0,66.667,4],"brows/f_up":["brows_f",100.0,66.667,4],"brows/f_wild":["brows_f",0.0,100.0,4],"brows/m_arch":["brows_m",0.0,0.0,4],"brows/m_closebrow":["brows_m",25.0,0.0,4],"brows/m_crescent":["brows_m",50.0,0.0,4],"brows/m_higharch":["brows_m",75.0,0.0,4],"brows/m_kstraight":["brows_m",100.0,0.0,4],"brows/m_longthin":["brows_m",0.0,33.333,4],"brows/m_peak":["brows_m",25.0,33.333,4],"brows/m_sad":["brows_m",50.0,33.333,4],"brows/m_shortthick":["brows_m",75.0,33.333,4],"brows/m_sparse":["brows_m",100.0,33.333,4],"brows/m_straight":["brows_m",0.0,66.667,4],"brows/m_sword":["brows_m",25.0,66.667,4],"brows/m_thick":["brows_m",50.0,66.667,4],"brows/m_thin":["brows_m",75.0,66.667,4],"brows/m_up":["brows_m",100.0,66.667,4],"brows/m_wild":["brows_m",0.0,100.0,4],"build/f_avg":["build_f",0.0,0,1],"build/f_lean":["build_f",25.0,0,1],"build/f_soft":["build_f",50.0,0,1],"build/m_avg":["build_m",0.0,0,1],"build/m_lean":["build_m",25.0,0,1],"build/m_soft":["build_m",50.0,0,1],"expr/f_angry":["expr_f",0.0,0.0,5],"expr/f_awkward":["expr_f",25.0,0.0,5],"expr/f_bigsmile":["expr_f",50.0,0.0,5],"expr/f_crescent":["expr_f",75.0,0.0,5],"expr/f_cry":["expr_f",100.0,0.0,5],"expr/f_disdain":["expr_f",0.0,25.0,5],"expr/f_neutral":["expr_f",25.0,25.0,5],"expr/f_puzzled":["expr_f",50.0,25.0,5],"expr/f_sad":["expr_f",75.0,25.0,5],"expr/f_serious":["expr_f",100.0,25.0,5],"expr/f_shy":["expr_f",0.0,50.0,5],"expr/f_slight":["expr_f",25.0,50.0,5],"expr/f_smirk":["expr_f",50.0,50.0,5],"expr/f_soft":["expr_f",75.0,50.0,5],"expr/f_sulk":["expr_f",100.0,50.0,5],"expr/f_surprised":["expr_f",0.0,75.0,5],"expr/f_tired":["expr_f",25.0,75.0,5],"expr/f_tongue":["expr_f",50.0,75.0,5],"expr/f_toothy":["expr_f",75.0,75.0,5],"expr/f_wink":["expr_f",100.0,75.0,5],"expr/f_worried":["expr_f",0.0,100.0,5],"expr/m_angry":["expr_m",0.0,0.0,5],"expr/m_awkward":["expr_m",25.0,0.0,5],"expr/m_bigsmile":["expr_m",50.0,0.0,5],"expr/m_crescent":["expr_m",75.0,0.0,5],"expr/m_cry":["expr_m",100.0,0.0,5],"expr/m_disdain":["expr_m",0.0,25.0,5],"expr/m_neutral":["expr_m",25.0,25.0,5],"expr/m_puzzled":["expr_m",50.0,25.0,5],"expr/m_sad":["expr_m",75.0,25.0,5],"expr/m_serious":["expr_m",100.0,25.0,5],"expr/m_shy":["expr_m",0.0,50.0,5],"expr/m_slight":["expr_m",25.0,50.0,5],"expr/m_smirk":["expr_m",50.0,50.0,5],"expr/m_soft":["expr_m",75.0,50.0,5],"expr/m_sulk":["expr_m",100.0,50.0,5],"expr/m_surprised":["expr_m",0.0,75.0,5],"expr/m_tired":["expr_m",25.0,75.0,5],"expr/m_tongue":["expr_m",50.0,75.0,5],"expr/m_toothy":["expr_m",75.0,75.0,5],"expr/m_wink":["expr_m",100.0,75.0,5],"expr/m_worried":["expr_m",0.0,100.0,5],"eyes/f_almond":["eyes_f",0.0,0.0,5],"eyes/f_bigdouble":["eyes_f",25.0,0.0,5],"eyes/f_bigeye":["eyes_f",50.0,0.0,5],"eyes/f_cat":["eyes_f",75.0,0.0,5],"eyes/f_close":["eyes_f",100.0,0.0,5],"eyes/f_deep":["eyes_f",0.0,25.0,5],"eyes/f_dfeng":["eyes_f",25.0,25.0,5],"eyes/f_droop":["eyes_f",50.0,25.0,5],"eyes/f_fan":["eyes_f",75.0,25.0,5],"eyes/f_feng":["eyes_f",100.0,25.0,5],"eyes/f_fox":["eyes_f",0.0,50.0,5],"eyes/f_inner":["eyes_f",25.0,50.0,5],"eyes/f_liu":["eyes_f",50.0,50.0,5],"eyes/f_mono":["eyes_f",75.0,50.0,5],"eyes/f_monodown":["eyes_f",100.0,50.0,5],"eyes/f_monoup":["eyes_f",0.0,75.0,5],"eyes/f_parallel":["eyes_f",25.0,75.0,5],"eyes/f_peach":["eyes_f",50.0,75.0,5],"eyes/f_puppy":["eyes_f",75.0,75.0,5],"eyes/f_round":["eyes_f",100.0,75.0,5],"eyes/f_sanpaku":["eyes_f",0.0,100.0,5],"eyes/f_shui":["eyes_f",25.0,100.0,5],"eyes/f_wideset":["eyes_f",50.0,100.0,5],"eyes/m_almond":["eyes_m",0.0,0.0,5],"eyes/m_bigdouble":["eyes_m",25.0,0.0,5],"eyes/m_bigeye":["eyes_m",50.0,0.0,5],"eyes/m_cat":["eyes_m",75.0,0.0,5],"eyes/m_close":["eyes_m",100.0,0.0,5],"eyes/m_deep":["eyes_m",0.0,25.0,5],"eyes/m_dfeng":["eyes_m",25.0,25.0,5],"eyes/m_droop":["eyes_m",50.0,25.0,5],"eyes/m_fan":["eyes_m",75.0,25.0,5],"eyes/m_feng":["eyes_m",100.0,25.0,5],"eyes/m_fox":["eyes_m",0.0,50.0,5],"eyes/m_inner":["eyes_m",25.0,50.0,5],"eyes/m_liu":["eyes_m",50.0,50.0,5],"eyes/m_mono":["eyes_m",75.0,50.0,5],"eyes/m_monodown":["eyes_m",100.0,50.0,5],"eyes/m_monoup":["eyes_m",0.0,75.0,5],"eyes/m_parallel":["eyes_m",25.0,75.0,5],"eyes/m_peach":["eyes_m",50.0,75.0,5],"eyes/m_puppy":["eyes_m",75.0,75.0,5],"eyes/m_round":["eyes_m",100.0,75.0,5],"eyes/m_sanpaku":["eyes_m",0.0,100.0,5],"eyes/m_shui":["eyes_m",25.0,100.0,5],"eyes/m_wideset":["eyes_m",50.0,100.0,5],"face/f_apple":["face_f",0.0,0.0,4],"face/f_broadbrow":["face_f",25.0,0.0,4],"face/f_cheekbone":["face_f",50.0,0.0,4],"face/f_compact":["face_f",75.0,0.0,4],"face/f_diamond":["face_f",100.0,0.0,4],"face/f_heart":["face_f",0.0,33.333,4],"face/f_hollow":["face_f",25.0,33.333,4],"face/f_invtri":["face_f",50.0,33.333,4],"face/f_long":["face_f",75.0,33.333,4],"face/f_oval":["face_f",100.0,33.333,4],"face/f_pear":["face_f",0.0,66.667,4],"face/f_rect":["face_f",25.0,66.667,4],"face/f_round":["face_f",50.0,66.667,4],"face/f_shortchin":["face_f",75.0,66.667,4],"face/f_square":["face_f",100.0,66.667,4],"face/f_v":["face_f",0.0,100.0,4],"face/m_apple":["face_m",0.0,0.0,4],"face/m_broadbrow":["face_m",25.0,0.0,4],"face/m_cheekbone":["face_m",50.0,0.0,4],"face/m_compact":["face_m",75.0,0.0,4],"face/m_diamond":["face_m",100.0,0.0,4],"face/m_heart":["face_m",0.0,33.333,4],"face/m_hollow":["face_m",25.0,33.333,4],"face/m_invtri":["face_m",50.0,33.333,4],"face/m_long":["face_m",75.0,33.333,4],"face/m_oval":["face_m",100.0,33.333,4],"face/m_pear":["face_m",0.0,66.667,4],"face/m_rect":["face_m",25.0,66.667,4],"face/m_round":["face_m",50.0,66.667,4],"face/m_shortchin":["face_m",75.0,66.667,4],"face/m_square":["face_m",100.0,66.667,4],"face/m_v":["face_m",0.0,100.0,4],"feat/f_acne":["feat_f",0.0,0.0,5],"feat/f_aegyo":["feat_f",25.0,0.0,5],"feat/f_bandaid":["feat_f",50.0,0.0,5],"feat/f_blush":["feat_f",75.0,0.0,5],"feat/f_braces":["feat_f",100.0,0.0,5],"feat/f_browmole":["feat_f",0.0,25.0,5],"feat/f_cheekmole":["feat_f",25.0,25.0,5],"feat/f_cupid":["feat_f",50.0,25.0,5],"feat/f_darkcircle":["feat_f",75.0,25.0,5],"feat/f_dimple":["feat_f",100.0,25.0,5],"feat/f_freckle":["feat_f",0.0,50.0,5],"feat/f_hazel":["feat_f",25.0,50.0,5],"feat/f_hetero":["feat_f",50.0,50.0,5],"feat/f_laughline":["feat_f",75.0,50.0,5],"feat/f_mmole":["feat_f",100.0,50.0,5],"feat/f_nosemole":["feat_f",0.0,75.0,5],"feat/f_redlip":["feat_f",25.0,75.0,5],"feat/f_scar":["feat_f",50.0,75.0,5],"feat/f_smoky":["feat_f",75.0,75.0,5],"feat/f_sweat":["feat_f",100.0,75.0,5],"feat/f_tear":["feat_f",0.0,100.0,5],"feat/f_tooth":["feat_f",25.0,100.0,5],"feat/m_acne":["feat_m",0.0,0.0,5],"feat/m_aegyo":["feat_m",25.0,0.0,5],"feat/m_bandaid":["feat_m",50.0,0.0,5],"feat/m_beard":["feat_m",75.0,0.0,5],"feat/m_blush":["feat_m",100.0,0.0,5],"feat/m_braces":["feat_m",0.0,25.0,5],"feat/m_browmole":["feat_m",25.0,25.0,5],"feat/m_cheekmole":["feat_m",50.0,25.0,5],"feat/m_cupid":["feat_m",75.0,25.0,5],"feat/m_darkcircle":["feat_m",100.0,25.0,5],"feat/m_dimple":["feat_m",0.0,50.0,5],"feat/m_freckle":["feat_m",25.0,50.0,5],"feat/m_goatee":["feat_m",50.0,50.0,5],"feat/m_hazel":["feat_m",75.0,50.0,5],"feat/m_hetero":["feat_m",100.0,50.0,5],"feat/m_laughline":["feat_m",0.0,75.0,5],"feat/m_mmole":["feat_m",25.0,75.0,5],"feat/m_mustache":["feat_m",50.0,75.0,5],"feat/m_nosemole":["feat_m",75.0,75.0,5],"feat/m_scar":["feat_m",100.0,75.0,5],"feat/m_stubble":["feat_m",0.0,100.0,5],"feat/m_sweat":["feat_m",25.0,100.0,5],"feat/m_tear":["feat_m",50.0,100.0,5],"feat/m_tooth":["feat_m",75.0,100.0,5],"hair/f_fair":["hair_f",0.0,0.0,9],"hair/f_fbluntbob":["hair_f",25.0,0.0,9],"hair/f_fbob":["hair_f",50.0,0.0,9],"hair/f_fbraid":["hair_f",75.0,0.0,9],"hair/f_fbun":["hair_f",100.0,0.0,9],"hair/f_fbuzz":["hair_f",0.0,12.5,9],"hair/f_fcurlbob":["hair_f",25.0,12.5,9],"hair/f_fcurtain":["hair_f",50.0,12.5,9],"hair/f_ffish":["hair_f",75.0,12.5,9],"hair/f_ffrench":["hair_f",100.0,12.5,9],"hair/f_fhalf":["hair_f",0.0,25.0,9],"hair/f_fhime":["hair_f",25.0,25.0,9],"hair/f_fhush":["hair_f",50.0,25.0,9],"hair/f_fjbaby":["hair_f",75.0,25.0,9],"hair/f_fjblunt":["hair_f",100.0,25.0,9],"hair/f_fjbraids":["hair_f",0.0,37.5,9],"hair/f_fjhane":["hair_f",25.0,37.5,9],"hair/f_fjjelly":["hair_f",50.0,37.5,9],"hair/f_fjmessybun":["hair_f",75.0,37.5,9],"hair/f_fjodango":["hair_f",100.0,37.5,9],"hair/f_fjshort":["hair_f",0.0,50.0,9],"hair/f_fjwet":["hair_f",25.0,50.0,9],"hair/f_fjyuru":["hair_f",50.0,50.0,9],"hair/f_flayer":["hair_f",75.0,50.0,9],"hair/f_flob":["hair_f",100.0,50.0,9],"hair/f_flong":["hair_f",0.0,62.5,9],"hair/f_flongcurl":["hair_f",25.0,62.5,9],"hair/f_flongwolf":["hair_f",50.0,62.5,9],"hair/f_flowtwin":["hair_f",75.0,62.5,9],"hair/f_flpony":["hair_f",100.0,62.5,9],"hair/f_fmid":["hair_f",0.0,75.0,9],"hair/f_fpixie":["hair_f",25.0,75.0,9],"hair/f_fpony":["hair_f",50.0,75.0,9],"hair/f_fprin":["hair_f",75.0,75.0,9],"hair/f_fshortcurl":["hair_f",100.0,75.0,9],"hair/f_fshortwave":["hair_f",0.0,87.5,9],"hair/f_fsidepony":["hair_f",25.0,87.5,9],"hair/f_fsperm":["hair_f",50.0,87.5,9],"hair/f_ftopknot":["hair_f",75.0,87.5,9],"hair/f_ftwin":["hair_f",100.0,87.5,9],"hair/f_fupdo":["hair_f",0.0,100.0,9],"hair/f_fwave":["hair_f",25.0,100.0,9],"hair/f_fwolf":["hair_f",50.0,100.0,9],"hair/m_mair":["hair_m",0.0,0.0,9],"hair/m_mbald":["hair_m",25.0,0.0,9],"hair/m_mbob":["hair_m",50.0,0.0,9],"hair/m_mbun":["hair_m",75.0,0.0,9],"hair/m_mbuzz":["hair_m",100.0,0.0,9],"hair/m_mcenter":["hair_m",0.0,12.5,9],"hair/m_mcomma":["hair_m",25.0,12.5,9],"hair/m_mcrop":["hair_m",50.0,12.5,9],"hair/m_mcurlcrop":["hair_m",75.0,12.5,9],"hair/m_mcurlmid":["hair_m",100.0,12.5,9],"hair/m_mdandy":["hair_m",0.0,25.0,9],"hair/m_mfade":["hair_m",25.0,25.0,9],"hair/m_mfringe":["hair_m",50.0,25.0,9],"hair/m_mgentle":["hair_m",75.0,25.0,9],"hair/m_mhardpart":["hair_m",100.0,25.0,9],"hair/m_mjcenterlong":["hair_m",0.0,37.5,9],"hair/m_mjheavy":["hair_m",25.0,37.5,9],"hair/m_mjlongbob":["hair_m",50.0,37.5,9],"hair/m_mjnuance":["hair_m",75.0,37.5,9],"hair/m_mjsalt":["hair_m",100.0,37.5,9],"hair/m_mjspiral":["hair_m",0.0,50.0,9],"hair/m_mjupbang":["hair_m",25.0,50.0,9],"hair/m_mjveryshort":["hair_m",50.0,50.0,9],"hair/m_mjwet":["hair_m",75.0,50.0,9],"hair/m_mjwolf":["hair_m",100.0,50.0,9],"hair/m_mleaf":["hair_m",0.0,62.5,9],"hair/m_mlong":["hair_m",25.0,62.5,9],"hair/m_mlongfringe":["hair_m",50.0,62.5,9],"hair/m_mmush":["hair_m",75.0,62.5,9],"hair/m_mpart":["hair_m",100.0,62.5,9],"hair/m_mperm":["hair_m",0.0,75.0,9],"hair/m_mpomp":["hair_m",25.0,75.0,9],"hair/m_mpony":["hair_m",50.0,75.0,9],"hair/m_mquiff":["hair_m",75.0,75.0,9],"hair/m_mshag":["hair_m",100.0,75.0,9],"hair/m_mslick":["hair_m",0.0,87.5,9],"hair/m_mspiky":["hair_m",25.0,87.5,9],"hair/m_mtwoblock":["hair_m",50.0,87.5,9],"hair/m_mundercut":["hair_m",75.0,87.5,9],"hair/m_mwave":["hair_m",100.0,87.5,9],"hair/m_mwolf":["hair_m",0.0,100.0,9],"hcolor/f_ash":["hcolor_f",0.0,0.0,5],"hcolor/f_ashbrown":["hcolor_f",25.0,0.0,5],"hcolor/f_black":["hcolor_f",50.0,0.0,5],"hcolor/f_blonde":["hcolor_f",75.0,0.0,5],"hcolor/f_blue":["hcolor_f",100.0,0.0,5],"hcolor/f_bluegray":["hcolor_f",0.0,25.0,5],"hcolor/f_caramel":["hcolor_f",25.0,25.0,5],"hcolor/f_chestnut":["hcolor_f",50.0,25.0,5],"hcolor/f_cream":["hcolor_f",75.0,25.0,5],"hcolor/f_dbrown":["hcolor_f",100.0,25.0,5],"hcolor/f_gold":["hcolor_f",0.0,50.0,5],"hcolor/f_green":["hcolor_f",25.0,50.0,5],"hcolor/f_highlight":["hcolor_f",50.0,50.0,5],"hcolor/f_inner":["hcolor_f",75.0,50.0,5],"hcolor/f_lavender":["hcolor_f",100.0,50.0,5],"hcolor/f_milktea":["hcolor_f",0.0,75.0,5],"hcolor/f_navy":["hcolor_f",25.0,75.0,5],"hcolor/f_ombre":["hcolor_f",50.0,75.0,5],"hcolor/f_orange":["hcolor_f",75.0,75.0,5],"hcolor/f_pink":["hcolor_f",100.0,75.0,5],"hcolor/f_platinum":["hcolor_f",0.0,100.0,5],"hcolor/f_purple":["hcolor_f",25.0,100.0,5],"hcolor/f_red":["hcolor_f",50.0,100.0,5],"hcolor/f_redbrown":["hcolor_f",75.0,100.0,5],"hcolor/f_wine":["hcolor_f",100.0,100.0,5],"hcolor/m_ash":["hcolor_m",0.0,0.0,5],"hcolor/m_ashbrown":["hcolor_m",25.0,0.0,5],"hcolor/m_black":["hcolor_m",50.0,0.0,5],"hcolor/m_blonde":["hcolor_m",75.0,0.0,5],"hcolor/m_blue":["hcolor_m",100.0,0.0,5],"hcolor/m_bluegray":["hcolor_m",0.0,25.0,5],"hcolor/m_caramel":["hcolor_m",25.0,25.0,5],"hcolor/m_chestnut":["hcolor_m",50.0,25.0,5],"hcolor/m_cream":["hcolor_m",75.0,25.0,5],"hcolor/m_dbrown":["hcolor_m",100.0,25.0,5],"hcolor/m_gold":["hcolor_m",0.0,50.0,5],"hcolor/m_green":["hcolor_m",25.0,50.0,5],"hcolor/m_highlight":["hcolor_m",50.0,50.0,5],"hcolor/m_inner":["hcolor_m",75.0,50.0,5],"hcolor/m_lavender":["hcolor_m",100.0,50.0,5],"hcolor/m_milktea":["hcolor_m",0.0,75.0,5],"hcolor/m_navy":["hcolor_m",25.0,75.0,5],"hcolor/m_ombre":["hcolor_m",50.0,75.0,5],"hcolor/m_orange":["hcolor_m",75.0,75.0,5],"hcolor/m_pink":["hcolor_m",100.0,75.0,5],"hcolor/m_platinum":["hcolor_m",0.0,100.0,5],"hcolor/m_purple":["hcolor_m",25.0,100.0,5],"hcolor/m_red":["hcolor_m",50.0,100.0,5],"hcolor/m_redbrown":["hcolor_m",75.0,100.0,5],"hcolor/m_wine":["hcolor_m",100.0,100.0,5],"mouth/f_catmouth":["mouth_f",0.0,0.0,4],"mouth/f_cherry":["mouth_f",25.0,0.0,4],"mouth/f_cupid":["mouth_f",50.0,0.0,4],"mouth/f_down":["mouth_f",75.0,0.0,4],"mouth/f_flatline":["mouth_f",100.0,0.0,4],"mouth/f_full":["mouth_f",0.0,33.333,4],"mouth/f_heart":["mouth_f",25.0,33.333,4],"mouth/f_parted":["mouth_f",50.0,33.333,4],"mouth/f_pouty":["mouth_f",75.0,33.333,4],"mouth/f_pressed":["mouth_f",100.0,33.333,4],"mouth/f_small":["mouth_f",0.0,66.667,4],"mouth/f_smile":["mouth_f",25.0,66.667,4],"mouth/f_thin":["mouth_f",50.0,66.667,4],"mouth/f_under":["mouth_f",75.0,66.667,4],"mouth/f_upperfull":["mouth_f",100.0,66.667,4],"mouth/f_wide":["mouth_f",0.0,100.0,4],"mouth/f_widethin":["mouth_f",25.0,100.0,4],"mouth/m_catmouth":["mouth_m",0.0,0.0,4],"mouth/m_cherry":["mouth_m",25.0,0.0,4],"mouth/m_cupid":["mouth_m",50.0,0.0,4],"mouth/m_down":["mouth_m",75.0,0.0,4],"mouth/m_flatline":["mouth_m",100.0,0.0,4],"mouth/m_full":["mouth_m",0.0,33.333,4],"mouth/m_heart":["mouth_m",25.0,33.333,4],"mouth/m_parted":["mouth_m",50.0,33.333,4],"mouth/m_pouty":["mouth_m",75.0,33.333,4],"mouth/m_pressed":["mouth_m",100.0,33.333,4],"mouth/m_small":["mouth_m",0.0,66.667,4],"mouth/m_smile":["mouth_m",25.0,66.667,4],"mouth/m_thin":["mouth_m",50.0,66.667,4],"mouth/m_under":["mouth_m",75.0,66.667,4],"mouth/m_upperfull":["mouth_m",100.0,66.667,4],"mouth/m_wide":["mouth_m",0.0,100.0,4],"mouth/m_widethin":["mouth_m",25.0,100.0,4],"nose/f_aquiline":["nose_f",0.0,0.0,4],"nose/f_broadbridge":["nose_f",25.0,0.0,4],"nose/f_bulb":["nose_f",50.0,0.0,4],"nose/f_bump":["nose_f",75.0,0.0,4],"nose/f_droop":["nose_f",100.0,0.0,4],"nose/f_greek":["nose_f",0.0,33.333,4],"nose/f_high":["nose_f",25.0,33.333,4],"nose/f_long":["nose_f",50.0,33.333,4],"nose/f_low":["nose_f",75.0,33.333,4],"nose/f_refined":["nose_f",100.0,33.333,4],"nose/f_round":["nose_f",0.0,66.667,4],"nose/f_short":["nose_f",25.0,66.667,4],"nose/f_slim":["nose_f",50.0,66.667,4],"nose/f_small":["nose_f",75.0,66.667,4],"nose/f_up":["nose_f",100.0,66.667,4],"nose/f_wide":["nose_f",0.0,100.0,4],"nose/m_aquiline":["nose_m",0.0,0.0,4],"nose/m_broadbridge":["nose_m",25.0,0.0,4],"nose/m_bulb":["nose_m",50.0,0.0,4],"nose/m_bump":["nose_m",75.0,0.0,4],"nose/m_droop":["nose_m",100.0,0.0,4],"nose/m_greek":["nose_m",0.0,33.333,4],"nose/m_high":["nose_m",25.0,33.333,4],"nose/m_long":["nose_m",50.0,33.333,4],"nose/m_low":["nose_m",75.0,33.333,4],"nose/m_refined":["nose_m",100.0,33.333,4],"nose/m_round":["nose_m",0.0,66.667,4],"nose/m_short":["nose_m",25.0,66.667,4],"nose/m_slim":["nose_m",50.0,66.667,4],"nose/m_small":["nose_m",75.0,66.667,4],"nose/m_up":["nose_m",100.0,66.667,4],"nose/m_wide":["nose_m",0.0,100.0,4],"skin/f_dark":["skin_f",0.0,0,1],"skin/f_fair":["skin_f",25.0,0,1],"skin/f_light":["skin_f",50.0,0,1],"skin/f_tan":["skin_f",75.0,0,1],"skin/m_dark":["skin_m",0.0,0,1],"skin/m_fair":["skin_m",25.0,0,1],"skin/m_light":["skin_m",50.0,0,1],"skin/m_tan":["skin_m",75.0,0,1],"style/f_andro":["style_f",0.0,0.0,6],"style/f_babyface":["style_f",25.0,0.0,6],"style/f_cat":["style_f",50.0,0.0,6],"style/f_classic":["style_f",75.0,0.0,6],"style/f_creamy":["style_f",100.0,0.0,6],"style/f_dense":["style_f",0.0,20.0,6],"style/f_dog":["style_f",25.0,20.0,6],"style/f_elite":["style_f",50.0,20.0,6],"style/f_fashion":["style_f",75.0,20.0,6],"style/f_firstlove":["style_f",100.0,20.0,6],"style/f_idol":["style_f",0.0,40.0,6],"style/f_kdrama":["style_f",25.0,40.0,6],"style/f_light":["style_f",50.0,40.0,6],"style/f_moody":["style_f",75.0,40.0,6],"style/f_puredesire":["style_f",100.0,40.0,6],"style/f_queen":["style_f",0.0,60.0,6],"style/f_salt":["style_f",25.0,60.0,6],"style/f_scholar":["style_f",50.0,60.0,6],"style/f_sporty":["style_f",75.0,60.0,6],"style/f_sugar":["style_f",100.0,60.0,6],"style/f_sweetcool":["style_f",0.0,80.0,6],"style/f_villain":["style_f",25.0,80.0,6],"style/f_wild":["style_f",50.0,80.0,6],"style/f_wolf":["style_f",75.0,80.0,6],"style/f_xia":["style_f",100.0,80.0,6],"style/f_youthful":["style_f",0.0,100.0,6],"style/m_babyface":["style_m",0.0,0.0,6],"style/m_cat":["style_m",25.0,0.0,6],"style/m_classic":["style_m",50.0,0.0,6],"style/m_creamy":["style_m",75.0,0.0,6],"style/m_dense":["style_m",100.0,0.0,6],"style/m_dog":["style_m",0.0,20.0,6],"style/m_elite":["style_m",25.0,20.0,6],"style/m_fashion":["style_m",50.0,20.0,6],"style/m_firstlove":["style_m",75.0,20.0,6],"style/m_idol":["style_m",100.0,20.0,6],"style/m_kdrama":["style_m",0.0,40.0,6],"style/m_light":["style_m",25.0,40.0,6],"style/m_moody":["style_m",50.0,40.0,6],"style/m_playboy":["style_m",75.0,40.0,6],"style/m_pretty":["style_m",100.0,40.0,6],"style/m_salt":["style_m",0.0,60.0,6],"style/m_scholar":["style_m",25.0,60.0,6],"style/m_sporty":["style_m",50.0,60.0,6],"style/m_sugar":["style_m",75.0,60.0,6],"style/m_sweetcool":["style_m",100.0,60.0,6],"style/m_tough":["style_m",0.0,80.0,6],"style/m_villain":["style_m",25.0,80.0,6],"style/m_warmguy":["style_m",50.0,80.0,6],"style/m_wild":["style_m",75.0,80.0,6],"style/m_wolf":["style_m",100.0,80.0,6],"style/m_xia":["style_m",0.0,100.0,6],"style/m_youthful":["style_m",25.0,100.0,6],"vibe/f_airhead":["vibe_f",0.0,0.0,9],"vibe/f_aloof":["vibe_f",25.0,0.0,9],"vibe/f_artsy":["vibe_f",50.0,0.0,9],"vibe/f_ascetic":["vibe_f",75.0,0.0,9],"vibe/f_bookish":["vibe_f",100.0,0.0,9],"vibe/f_boynext":["vibe_f",0.0,12.5,9],"vibe/f_broken":["vibe_f",25.0,12.5,9],"vibe/f_carefree":["vibe_f",50.0,12.5,9],"vibe/f_cheeky":["vibe_f",75.0,12.5,9],"vibe/f_cold":["vibe_f",100.0,12.5,9],"vibe/f_cool":["vibe_f",0.0,25.0,9],"vibe/f_cynical":["vibe_f",25.0,25.0,9],"vibe/f_devoted":["vibe_f",50.0,25.0,9],"vibe/f_elegant":["vibe_f",75.0,25.0,9],"vibe/f_flirty":["vibe_f",100.0,25.0,9],"vibe/f_gentle":["vibe_f",0.0,37.5,9],"vibe/f_gloomy":["vibe_f",25.0,37.5,9],"vibe/f_heroic":["vibe_f",50.0,37.5,9],"vibe/f_honest":["vibe_f",75.0,37.5,9],"vibe/f_intellect":["vibe_f",100.0,37.5,9],"vibe/f_jade":["vibe_f",0.0,50.0,9],"vibe/f_lazy":["vibe_f",25.0,50.0,9],"vibe/f_lively":["vibe_f",50.0,50.0,9],"vibe/f_lonely":["vibe_f",75.0,50.0,9],"vibe/f_mature":["vibe_f",100.0,50.0,9],"vibe/f_mystery":["vibe_f",0.0,62.5,9],"vibe/f_naive":["vibe_f",25.0,62.5,9],"vibe/f_noble":["vibe_f",50.0,62.5,9],"vibe/f_power":["vibe_f",75.0,62.5,9],"vibe/f_pure":["vibe_f",100.0,62.5,9],"vibe/f_rebel":["vibe_f",0.0,75.0,9],"vibe/f_rogue":["vibe_f",25.0,75.0,9],"vibe/f_sickly":["vibe_f",50.0,75.0,9],"vibe/f_sly":["vibe_f",75.0,75.0,9],"vibe/f_stern":["vibe_f",100.0,75.0,9],"vibe/f_stubborn":["vibe_f",0.0,87.5,9],"vibe/f_sunny":["vibe_f",25.0,87.5,9],"vibe/f_sweet":["vibe_f",50.0,87.5,9],"vibe/f_taciturn":["vibe_f",75.0,87.5,9],"vibe/f_tsun":["vibe_f",100.0,87.5,9],"vibe/f_weary":["vibe_f",0.0,100.0,9],"vibe/f_worldly":["vibe_f",25.0,100.0,9],"vibe/m_airhead":["vibe_m",0.0,0.0,9],"vibe/m_aloof":["vibe_m",25.0,0.0,9],"vibe/m_artsy":["vibe_m",50.0,0.0,9],"vibe/m_ascetic":["vibe_m",75.0,0.0,9],"vibe/m_bookish":["vibe_m",100.0,0.0,9],"vibe/m_boynext":["vibe_m",0.0,12.5,9],"vibe/m_broken":["vibe_m",25.0,12.5,9],"vibe/m_carefree":["vibe_m",50.0,12.5,9],"vibe/m_cheeky":["vibe_m",75.0,12.5,9],"vibe/m_cold":["vibe_m",100.0,12.5,9],"vibe/m_cool":["vibe_m",0.0,25.0,9],"vibe/m_cynical":["vibe_m",25.0,25.0,9],"vibe/m_devoted":["vibe_m",50.0,25.0,9],"vibe/m_elegant":["vibe_m",75.0,25.0,9],"vibe/m_flirty":["vibe_m",100.0,25.0,9],"vibe/m_gentle":["vibe_m",0.0,37.5,9],"vibe/m_gloomy":["vibe_m",25.0,37.5,9],"vibe/m_heroic":["vibe_m",50.0,37.5,9],"vibe/m_honest":["vibe_m",75.0,37.5,9],"vibe/m_intellect":["vibe_m",100.0,37.5,9],"vibe/m_jade":["vibe_m",0.0,50.0,9],"vibe/m_lazy":["vibe_m",25.0,50.0,9],"vibe/m_lively":["vibe_m",50.0,50.0,9],"vibe/m_lonely":["vibe_m",75.0,50.0,9],"vibe/m_mature":["vibe_m",100.0,50.0,9],"vibe/m_mystery":["vibe_m",0.0,62.5,9],"vibe/m_naive":["vibe_m",25.0,62.5,9],"vibe/m_noble":["vibe_m",50.0,62.5,9],"vibe/m_power":["vibe_m",75.0,62.5,9],"vibe/m_pure":["vibe_m",100.0,62.5,9],"vibe/m_rebel":["vibe_m",0.0,75.0,9],"vibe/m_rogue":["vibe_m",25.0,75.0,9],"vibe/m_sickly":["vibe_m",50.0,75.0,9],"vibe/m_sly":["vibe_m",75.0,75.0,9],"vibe/m_stern":["vibe_m",100.0,75.0,9],"vibe/m_stubborn":["vibe_m",0.0,87.5,9],"vibe/m_sunny":["vibe_m",25.0,87.5,9],"vibe/m_sweet":["vibe_m",50.0,87.5,9],"vibe/m_taciturn":["vibe_m",75.0,87.5,9],"vibe/m_tsun":["vibe_m",100.0,87.5,9],"vibe/m_weary":["vibe_m",0.0,100.0,9],"vibe/m_worldly":["vibe_m",25.0,100.0,9]};</script>
+<script>
+// ===== 資料：每個選項 = 中文名 / 白話說明 / 英文提示詞片段 / 可選示意圖 =====
+// g: 'm' 只男, 'f' 只女, 省略 = 通用
+const CATS=[
+ {id:'age',name:'年齡段',hint:'你的劇會落在 15–35 歲，分三段。',opts:[
+  {k:'teen',zh:'15–18 校園',d:'高中生，皮膚光滑、輪廓還軟',en:'a high school student aged 16 to 17, youthful smooth skin, softer facial contours'},
+  {k:'young',zh:'19–27 青年',d:'大學生到新鮮人',en:'in his or her early-to-mid twenties'},
+  {k:'adult',zh:'28–35 都會',d:'輪廓更成熟、有社會感',en:'aged around 30, mature polished look, more defined features'}]},
+ {id:'face',name:'臉型',hint:'整張臉的外輪廓。',opts:[
+  {k:'oval',zh:'鵝蛋臉',d:'最均衡，下巴微圓',en:'an oval face'},
+  {k:'v',zh:'瓜子臉',d:'下巴尖、臉偏小',en:'a V-shaped face with a narrow pointed chin'},
+  {k:'round',zh:'圓臉',d:'臉頰有肉、偏娃娃感',en:'a soft round face with fuller cheeks'},
+  {k:'square',zh:'方臉',d:'下頜角明顯、輪廓硬',en:'a square face with a strong defined jaw'},
+  {k:'long',zh:'長臉',d:'臉偏長、額頭到下巴距離大',en:'a long, elongated face'},
+  {k:'diamond',zh:'菱形臉',d:'顴骨高、額頭和下巴窄',en:'a diamond-shaped face with high prominent cheekbones'},
+  {k:'heart',zh:'心形臉',d:'額頭寬、下巴尖',en:'a heart-shaped face with a wider forehead and a pointed chin'},
+  {k:'compact',zh:'小臉',d:'臉小、五官集中',en:'a small compact face with centered features'},
+  {k:"rect",zh:"長方臉",d:"額頭、臉頰、下巴寬度接近、偏長",en:"a rectangular face, forehead, cheeks and jaw of similar width, slightly long"},
+  {k:"pear",zh:"梨形臉",d:"額頭窄、下頜寬",en:"a pear-shaped face with a narrower forehead and a wider soft jaw"},
+  {k:"invtri",zh:"倒三角臉",d:"額頭寬、下巴很窄",en:"an inverted-triangle face with a broad forehead tapering to a slim narrow chin"},
+  {k:"apple",zh:"蘋果肌圓臉",d:"臉頰飽滿、笑起來更圓",en:"a youthful face with full apple cheeks and a soft rounded chin"},
+  {k:"hollow",zh:"削瘦臉",d:"臉頰微凹、骨感",en:"a lean slender face with slightly hollow cheeks and visible bone structure"},
+  {k:"shortchin",zh:"短下巴臉",d:"下巴短小、臉偏圓",en:"a short face with a small short chin"},
+  {k:"cheekbone",zh:"高顴骨臉",d:"顴骨突出、立體",en:"a face with high prominent cheekbones and a defined cheek contour"},
+  {k:"broadbrow",zh:"寬額頭臉",d:"額頭飽滿寬闊",en:"a face with a broad full forehead"}]},
+ {id:'eyes',name:'眼型',hint:'每張都是用該特徵加上同一組標準條件生成的整臉，其餘特徵是預設值，只看這一項的差異。',opts:[
+  {k:'fox',zh:'狐狸眼',d:'細長、眼尾明顯上挑',en:'fox eyes: slim, gracefully slanted, outer corners lifting clearly upward'},
+  {k:'puppy',zh:'狗狗眼',d:'圓大、眼尾微垂',en:'puppy eyes: large soft round eyes with gently downturned outer corners'},
+  {k:'droop',zh:'垂尾眼',d:'眼尾向下、柔和',en:'drooping eyes: outer corners sloping softly downward, soft rounded lids'},
+  {k:'peach',zh:'桃花眼',d:'微上揚、雙眼皮往外開、水潤',en:'peach blossom eyes: soft almond eyes with slightly upturned outer corners, fan-shaped double eyelid, moist gaze'},
+  {k:'almond',zh:'杏眼',d:'標準杏仁形、眼角平',en:'almond eyes: balanced almond shape, level corners, clear double eyelid'},
+  {k:'cat',zh:'貓眼',d:'杏仁形、眼尾微翹、有神',en:'cat eyes: bright almond eyes with outer corners lifting slightly, lively pupils'},
+  {k:'deep',zh:'深邃眼',d:'眼窩深、雙眼皮寬、眉骨壓眼',en:'deep-set eyes: deep double eyelid crease, eyes set in defined sockets under a refined brow bone'},
+  {k:'dfeng',zh:'丹鳳眼',d:'細長、眼尾上揚、內窄外寬',en:'phoenix-tail eyes: long narrow eyes, outer corners tilting upward, thin tapered double eyelid'},
+  {k:'feng',zh:'鳳眼',d:'細長、眼尾略翹、內雙',en:'phoenix eyes: long narrow slit-like eyes, slightly raised tail, hidden inner fold, composed sharp gaze'},
+  {k:'shui',zh:'睡鳳眼',d:'細長、眼尾下垂、慵懶',en:'sleepy phoenix eyes: long narrow eyes with outer corners drooping, relaxed heavy-lidded look, eyes still open'},
+  {k:'liu',zh:'柳葉眼',d:'兩頭尖、細長優雅',en:'willow-leaf eyes: thin elegant eyes pointed at both ends, outer corners slightly lifted, narrow double eyelid'},
+  {k:'round',zh:'圓眼',d:'又圓又睜、眼角平',en:'round eyes: round and wide open, level corners, bright, natural size'},
+  {k:'mono',zh:'小單眼',d:'眼睛小、沒有雙眼皮',en:'small monolid eyes: smooth flat eyelids with no crease, narrow opening'},
+  {k:'inner',zh:'內雙眼',d:'摺痕藏在裡面、很乾淨',en:'hidden inner double eyelids: crease tucked inside, barely visible thin fold, clean natural look'},
+  {k:"bigdouble",zh:"大雙眼皮",d:"雙眼皮寬、眼睛大",en:"big eyes with a wide clear double eyelid fold"},
+  {k:"parallel",zh:"平行雙眼皮",d:"摺痕與眼線平行、自然",en:"eyes with a parallel double eyelid, the crease running parallel to the lash line, clean and natural"},
+  {k:"fan",zh:"開扇雙眼皮",d:"摺痕往外開、有層次",en:"eyes with a fan-shaped double eyelid, the crease widening toward the outer corner"},
+  {k:"monoup",zh:"上挑單眼皮",d:"單眼皮、眼尾上揚",en:"monolid eyes with no crease, outer corners tilting upward, sharp elegant look"},
+  {k:"monodown",zh:"垂尾單眼皮",d:"單眼皮、眼尾微垂",en:"gentle monolid eyes with no crease, outer corners tilting slightly downward, soft look"},
+  {k:"sanpaku",zh:"三白眼",d:"黑眼珠偏上、下方露眼白",en:"sanpaku eyes: irises set high so a thin band of white shows below, intense piercing gaze"},
+  {k:"close",zh:"近距眼",d:"兩眼距離窄、五官集中",en:"close-set eyes with a narrow gap between the eyes, focused look"},
+  {k:"wideset",zh:"遠距眼",d:"兩眼距離寬、呆萌",en:"wide-set eyes with a broad gap between the eyes, innocent look"},
+  {k:"bigeye",zh:"超大眼",d:"又大又亮、佔臉比例高",en:"very large bright eyes, noticeably big for the face, clear and luminous"}]},
+ {id:'brows',name:'眉型',hint:'',opts:[
+  {k:'straight',zh:'平眉',d:'水平、顯年輕溫和',en:'straight horizontal eyebrows'},
+  {k:'sword',zh:'劍眉',d:'眉尾上挑、有氣勢',en:'sharp sword-shaped eyebrows with lifted tails'},
+  {k:'arch',zh:'柳葉眉',d:'有弧度、柔美',en:'softly arched willow-leaf eyebrows'},
+  {k:'thick',zh:'粗濃眉',d:'濃密有存在感',en:'thick bold dark eyebrows'},
+  {k:'thin',zh:'細淡眉',d:'淡、細',en:'thin light eyebrows'},
+  {k:'sad',zh:'八字眉',d:'眉尾下垂、無辜或憂鬱',en:'gently downward-sloping eyebrows with a soft melancholy look'},
+  {k:'up',zh:'上揚眉',d:'整條斜向上、銳利',en:'upward-slanting sharp eyebrows'},
+  {k:"wild",zh:"野生眉",d:"自然濃密、不修",en:"natural untrimmed bushy eyebrows with an organic shape"},
+  {k:"kstraight",zh:"韓式粗平眉",d:"粗、平、柔和",en:"thick soft flat Korean-style straight eyebrows"},
+  {k:"crescent",zh:"彎月眉",d:"弧度圓滑、很柔",en:"smoothly curved crescent-moon eyebrows"},
+  {k:"higharch",zh:"高拱眉",d:"眉峰高、有立體感",en:"high arched eyebrows with a lifted defined peak"},
+  {k:"shortthick",zh:"短濃眉",d:"短短的、很濃",en:"short dense dark eyebrows"},
+  {k:"longthin",zh:"長細眉",d:"細長、拖得很長",en:"long slender eyebrows extending past the outer eye corners"},
+  {k:"closebrow",zh:"近眼濃眉",d:"眉毛貼近眼睛、深邃",en:"dark eyebrows set low and close to the eyes"},
+  {k:"sparse",zh:"稀疏眉",d:"毛髮少、淡淡的",en:"sparse faint eyebrows, thin and light"},
+  {k:"peak",zh:"角度眉",d:"明顯折角",en:"angular eyebrows with a sharp defined angle at the peak"}]},
+ {id:'nose',name:'鼻型',hint:'',opts:[
+  {k:'small',zh:'小巧鼻',d:'鼻子小、不搶戲',en:'a small delicate nose'},
+  {k:'high',zh:'高挺鼻樑',d:'山根高、鼻樑直挺',en:'a high straight nose bridge'},
+  {k:'round',zh:'圓潤鼻頭',d:'鼻頭有肉、親切',en:'a soft rounded nose tip'},
+  {k:'wide',zh:'寬鼻翼',d:'鼻翼寬、敦厚',en:'a broader nose with wider nostrils'},
+  {k:'slim',zh:'窄直鼻',d:'細、直、俐落',en:'a slim straight narrow nose'},
+  {k:'up',zh:'微翹鼻',d:'鼻尖微微上翹、俏皮',en:'a slightly upturned nose tip'},
+  {k:'low',zh:'低平山根',d:'鼻樑低、偏平面',en:'a low flat nose bridge, flatter profile'},
+  {k:"greek",zh:"希臘鼻",d:"從額頭到鼻尖一條直線",en:"a straight Greek-style nose with the bridge continuing smoothly from the forehead"},
+  {k:"aquiline",zh:"微鷹鼻",d:"鼻樑有微微弧度",en:"a subtly aquiline nose with a slight curve on the bridge"},
+  {k:"bump",zh:"鼻樑小駝峰",d:"鼻樑中段微凸、有個性",en:"a nose with a slight bump on the bridge, characterful"},
+  {k:"bulb",zh:"蒜頭鼻",d:"鼻頭圓大",en:"a nose with a rounded bulbous tip"},
+  {k:"long",zh:"長鼻",d:"鼻子長、臉顯成熟",en:"a long nose with a long bridge"},
+  {k:"short",zh:"短鼻",d:"鼻子短、顯幼",en:"a short cute nose with a short bridge"},
+  {k:"broadbridge",zh:"寬鼻樑",d:"鼻樑寬扁",en:"a nose with a broad bridge"},
+  {k:"refined",zh:"精緻鼻尖",d:"鼻頭小而挺",en:"a refined nose with a small neat lifted tip"},
+  {k:"droop",zh:"下勾鼻尖",d:"鼻尖微微向下",en:"a nose with a slightly drooping tip"}]},
+ {id:'mouth',name:'嘴型',hint:'',opts:[
+  {k:'thin',zh:'薄唇',d:'偏冷、克制',en:'thin lips'},
+  {k:'full',zh:'厚唇',d:'豐滿、性感',en:'full lips'},
+  {k:'smile',zh:'微笑唇',d:'嘴角自然上揚',en:'lips with naturally upturned corners'},
+  {k:'down',zh:'嘴角下垂',d:'不開心感、冷',en:'lips with slightly downturned corners'},
+  {k:'cupid',zh:'唇峰明顯',d:'上唇有清楚的 M 形',en:'a clearly defined cupid\'s bow'},
+  {k:'small',zh:'小嘴',d:'嘴小、精緻',en:'a small mouth'},
+  {k:'wide',zh:'大嘴',d:'嘴寬、爽朗',en:'a wide mouth'},
+  {k:'under',zh:'上薄下厚',d:'下唇比較豐',en:'a thinner upper lip and fuller lower lip'},
+  {k:"catmouth",zh:"貓嘴",d:"上唇 ω 形、翹翹的",en:"a cat-like mouth with a w-shaped upper lip and slightly raised corners"},
+  {k:"heart",zh:"心形唇",d:"上唇厚、有明顯弧形",en:"heart-shaped lips with a full curved upper lip"},
+  {k:"pouty",zh:"嘟嘟唇",d:"上下唇都豐厚微嘟",en:"full pouty lips, soft and plump"},
+  {k:"flatline",zh:"平直唇",d:"嘴線平、無表情感",en:"a flat straight mouth line, lips of medium thickness"},
+  {k:"cherry",zh:"櫻桃小口",d:"小小圓圓的",en:"a tiny round cherry-like mouth"},
+  {k:"parted",zh:"微開嘴",d:"雙唇微微分開",en:"lips slightly parted, a small gap between them"},
+  {k:"pressed",zh:"抿唇",d:"嘴唇抿緊",en:"lips pressed firmly together"},
+  {k:"widethin",zh:"寬薄唇",d:"嘴寬但唇薄",en:"a wide mouth with thin lips"},
+  {k:"upperfull",zh:"上唇豐厚",d:"上唇比下唇厚",en:"an upper lip fuller than the lower lip"}]},
+ {id:'hair',name:'髮型',hint:'依性別顯示。',opts:[
+  {k:'mfringe',g:'m',zh:'韓系瀏海',d:'蓬鬆瀏海、自然',en:'soft textured hair with a natural fringe'},
+  {k:'mpart',g:'m',zh:'二八分',d:'乾淨斯文',en:'neat side-parted short hair'},
+  {k:'mbuzz',g:'m',zh:'短寸',d:'俐落、運動感',en:'a short cropped buzz-style haircut'},
+  {k:'mwave',g:'m',zh:'微捲中長',d:'有層次、文青',en:'medium-length slightly wavy layered hair'},
+  {k:'mwolf',g:'m',zh:'狼尾',d:'後面長、叛逆',en:'a wolf-cut hairstyle'},
+  {k:'mslick',g:'m',zh:'油頭後梳',d:'成熟、正式',en:'slicked-back hair'},
+  {k:'mair',g:'m',zh:'空氣瀏海',d:'薄、透、輕盈',en:'light see-through curtain bangs'},
+  {k:'mcomma',g:'m',zh:'逗號瀏海',d:'瀏海彎成逗號、韓系',en:'a Korean comma-hair style: a soft fringe curling into a comma shape over the forehead'},
+  {k:'mdandy',g:'m',zh:'丹迪頭',d:'側分露額、清爽',en:'a Korean dandy cut: neat side-swept fringe that opens the forehead partly, clean sides'},
+  {k:'mleaf',g:'m',zh:'樹葉燙',d:'瀏海往兩邊、有層次',en:'a Korean leaf-cut perm: soft layered fringe swept to both sides'},
+  {k:'mtwoblock',g:'m',zh:'兩塊頭',d:'兩側短、頭頂蓬',en:'a Korean two-block cut: short shaved sides and longer fluffy top with a see-through fringe'},
+  {k:'mcenter',g:'m',zh:'中分瀏海',d:'90 年代感、斯文',en:'a 90s-style center-parted curtain hairstyle falling to both sides'},
+  {k:'mperm',g:'m',zh:'韓系燙捲',d:'自然捲、蓬鬆',en:'a Korean soft perm: natural loose waves with volume on top, fringe lifted off the eyes'},
+  {k:'mfade',g:'m',zh:'漸層短髮',d:'兩側漸層、頭頂有型',en:'a short fade haircut with tapered sides and a textured swept-up top'},
+  {k:'mmush',g:'m',zh:'蘑菇頭',d:'圓弧瀏海、薄',en:'a modern soft mushroom cut: rounded fringe above the eyebrows, thin and layered'},
+  {k:'mshag',g:'m',zh:'層次碎髮',d:'凌亂有型、狼尾感',en:'a messy layered shaggy cut with choppy textured strands'},
+  {k:'mpomp',g:'m',zh:'飛機頭',d:'前面抬高、側邊俐落',en:'a neat pompadour: front lifted high and swept back with a clean side taper'},
+  {k:'mcrop',g:'m',zh:'短瀏海',d:'短、俐落、日系',en:'a textured crop with short sides and a short forward-brushed fringe'},
+  {k:'mbun',g:'m',zh:'半丸子頭',d:'半紮、長髮男',en:'medium-length hair half tied up in a small top knot with loose strands at the sides'},
+  {k:'fcurtain',g:'f',zh:'八字瀏海',d:'中分往兩邊、修飾臉型',en:'long hair with face-framing curtain bangs parted in the middle and swept to both sides'},
+  {k:'fhush',g:'f',zh:'Hush cut',d:'層次長髮、輕盈',en:'a long layered hush cut with soft face-framing layers and loose airy ends'},
+  {k:'fwolf',g:'f',zh:'女狼尾',d:'層次碎、帥氣',en:'a feminine wolf cut: layered shaggy medium-long hair with wispy side-swept bangs'},
+  {k:'fbluntbob',g:'f',zh:'齊瀏海鮑伯',d:'瀏海切齊、有個性',en:'a glossy blunt bob with straight short bangs cut just above the eyebrows'},
+  {k:'fsperm',g:'f',zh:'梨花燙',d:'大S捲、韓系',en:'long soft S-curl waves in a Korean perm, side-parted'},
+  {k:'fbraid',g:'f',zh:'側麻花辮',d:'辮子放肩前',en:'a loose side braid hanging over one shoulder, hair swept back from the face'},
+  {k:'ftwin',g:'f',zh:'雙馬尾',d:'清純、少女',en:'high twin-tails with hair pulled back from the face'},
+  {k:'fhalf',g:'f',zh:'半紮公主頭',d:'半紮加蝴蝶結',en:'half-up half-down hair with a small bow clip, rest falling long and straight'},
+  {k:'flayer',g:'f',zh:'層次長髮',d:'尾端羽毛感',en:'long layered hair with feathered ends, parted at the side'},
+  {k:'fmid',g:'f',zh:'中分長直',d:'乾淨、成熟',en:'long straight hair parted exactly in the center and tucked behind the ears'},
+  {k:'ffrench',g:'f',zh:'法式短鮑伯',d:'及耳、側分瀏海',en:'a short French bob with a tidy side-swept fringe above the eyebrows'},
+  {k:'mjsalt',g:'m',zh:'鹽系短髮',d:'日系、柔順清爽',en:'a Japanese salt-style short cut: soft straight natural short hair with a light airy fringe'},
+  {k:'mjspiral',g:'m',zh:'螺旋燙',d:'小捲、蓬鬆',en:'a Japanese spiral perm: medium-short tight loose spiral curls with volume'},
+  {k:'mjnuance',g:'m',zh:'慵懶燙',d:'不規則大捲、隨性',en:'a Japanese nuance perm: medium-length hair with a lazy irregular soft wave, loosely parted'},
+  {k:'mjwet',g:'m',zh:'濕髮感',d:'一束一束、有光澤',en:'a Japanese wet-look style: damp glossy separated strands swept partly off the forehead'},
+  {k:'mjupbang',g:'m',zh:'短齊瀏海',d:'短、瀏海平切',en:'a Japanese short cut with a very short straight fringe and short neat sides'},
+  {k:'mjveryshort',g:'m',zh:'極短柔順',d:'比寸頭長一點',en:'a Japanese very short soft crop, evenly short textured hair all over'},
+  {k:'mjheavy',g:'m',zh:'厚齊瀏海',d:'瀏海厚、直、亮',en:'a Japanese heavy straight fringe cut: thick straight glossy bangs just above the eyebrows'},
+  {k:'mjlongbob',g:'m',zh:'及下巴長髮',d:'中分、塞耳後',en:'a Japanese chin-length men\'s long style: straight hair to the jaw, middle parted, tucked behind one ear'},
+  {k:'mjwolf',g:'m',zh:'蘑菇狼尾',d:'上圓下細',en:'a Japanese mash wolf cut: rounded fuller top with long thin strands at the nape'},
+  {k:'fjjelly',g:'f',zh:'水母頭',d:'上短下長',en:'a Japanese jellyfish cut: a rounded short bob layer on top with long thin straight lengths underneath'},
+  {k:'fjhane',g:'f',zh:'外翹短髮',d:'髮尾往外翹',en:'a short Japanese bob with the ends flipped outward, thin see-through bangs'},
+  {k:'fjwet',g:'f',zh:'濕髮短鮑伯',d:'服貼、有光澤',en:'a wet-look Japanese short bob, glossy separated strands parted and slicked behind one ear'},
+  {k:'fjshort',g:'f',zh:'圓弧短髮',d:'蘑菇弧度',en:'a rounded short mushroom bob with a full dome silhouette and soft airy bangs'},
+  {k:'fjbaby',g:'f',zh:'眉上短瀏海',d:'瀏海很短、個性',en:'shoulder-length hair with very short baby bangs well above the eyebrows'},
+  {k:'fjyuru',g:'f',zh:'日系捲髮',d:'鬆鬆的大捲',en:'loose bouncy Japanese yuru-maki curls with thin see-through bangs'},
+  {k:'fjblunt',g:'f',zh:'齊瀏海超長直',d:'超長黑直髮',en:'very long glossy straight black hair with full straight bangs just above the eyebrows'},
+  {k:'fjodango',g:'f',zh:'雙丸子',d:'頭頂兩顆',en:'two small neat buns high on the head with all hair pulled back'},
+  {k:'fjbraids',g:'f',zh:'雙麻花辮',d:'兩邊垂肩',en:'two loose braids resting over both shoulders, hair parted in the middle'},
+  {k:'fjmessybun',g:'f',zh:'慵懶低丸子',d:'隨性、有碎髮',en:'a relaxed low messy bun with a few soft strands framing the face'},
+  {k:'mlong',g:'m',zh:'長髮束起',d:'長髮綁低馬尾',en:'long hair tied back in a low ponytail'},
+  {k:'flong',g:'f',zh:'長直髮',d:'經典黑長直',en:'long straight hair'},
+  {k:'fair',g:'f',zh:'空氣瀏海長髮',d:'薄瀏海加長髮',en:'long hair with light see-through bangs'},
+  {k:'flob',g:'f',zh:'鎖骨短髮',d:'及肩、內彎',en:'collarbone-length hair with inward curled ends'},
+  {k:'fbob',g:'f',zh:'鮑伯頭',d:'齊耳、俐落',en:'a sleek chin-length bob'},
+  {k:'fpony',g:'f',zh:'高馬尾',d:'清爽、活力',en:'a high ponytail'},
+  {k:'flpony',g:'f',zh:'低馬尾',d:'溫柔、乾淨',en:'a low ponytail'},
+  {k:'fwave',g:'f',zh:'大波浪',d:'成熟、有女人味',en:'long voluminous wavy hair'},
+  {k:'fprin',g:'f',zh:'公主切',d:'兩側切齊的長髮',en:'long hair with hime-cut cheek-length side locks'},
+  {k:'fbun',g:'f',zh:'丸子頭',d:'頭頂紮起',en:'hair in a neat top bun'},
+  {k:'fpixie',g:'f',zh:'俐落短髮',d:'精靈短髮',en:'a short pixie cut'},
+  {k:"mspiky",g:"m",zh:"刺蝟頭",d:"短、立起來、有力",en:"short spiky textured hair styled upward with sharp separated tips"},
+  {k:"mbob",g:"m",zh:"男生鮑伯",d:"及下巴、柔順",en:"a men's chin-length bob: straight smooth hair framing the face with a soft side-swept fringe"},
+  {k:"mquiff",g:"m",zh:"抬高短瀏海",d:"前面抬起、後面俐落",en:"a short quiff: front lifted and swept up with neat short sides and back"},
+  {k:"mcurlcrop",g:"m",zh:"短捲俐落頭",d:"短捲、乾淨",en:"a short curly crop: tight natural curls on top with short faded sides"},
+  {k:"mbald",g:"m",zh:"光頭",d:"剃光、輪廓很乾淨",en:"a completely shaved head, clean bald scalp, no hair"},
+  {k:"mundercut",g:"m",zh:"側剃油頭",d:"兩側剃短、頭頂留長",en:"an undercut: sides shaved very short, longer swept-back hair on top"},
+  {k:"mhardpart",g:"m",zh:"硬線分邊",d:"剃出分線、俐落復古",en:"a classic side-part with a sharp shaved hard part line, neat gentleman style"},
+  {k:"mlongfringe",g:"m",zh:"長瀏海蓋眼",d:"瀏海長、遮眼角",en:"long straight fringe falling over the forehead and partly covering the eyes, medium length hair"},
+  {k:"mpony",g:"m",zh:"小馬尾",d:"後腦紮短馬尾",en:"shoulder-length hair tied back in a small short ponytail, a few loose strands near the face"},
+  {k:"mjcenterlong",g:"m",zh:"日系中分長瀏海",d:"中分、兩側蓋耳",en:"a Japanese center-parted medium-length cut, long curtain bangs falling to the cheekbones, ears partly covered"},
+  {k:"mcurlmid",g:"m",zh:"微捲中長髮",d:"蓬鬆自然捲",en:"medium-length naturally curly hair with soft volume and loose ringlets"},
+  {k:"mgentle",g:"m",zh:"韓式紳士頭",d:"側分、蓬鬆",en:"a Korean gentleman cut: neat side part with soft volume on top and tapered sides"},
+  {k:"fhime",g:"f",zh:"姬髮式",d:"齊瀏海加側邊切齊",en:"a hime cut: straight blunt bangs and chin-length cheek-framing side locks, long straight hair at the back"},
+  {k:"fshortcurl",g:"f",zh:"短捲髮",d:"短而蓬、有彈性",en:"a short bouncy curly bob with airy volume"},
+  {k:"fbuzz",g:"f",zh:"超短寸",d:"幾乎貼頭皮",en:"a very short buzz cut, hair cropped close to the scalp, elegant bold look"},
+  {k:"flongcurl",g:"f",zh:"長捲髮",d:"大捲、女人味",en:"long voluminous curls falling past the shoulders"},
+  {k:"ffish",g:"f",zh:"魚骨辮",d:"一條斜側魚骨辮",en:"a loose fishtail braid over one shoulder"},
+  {k:"flowtwin",g:"f",zh:"低雙馬尾",d:"耳下兩條",en:"low twin tails tied behind the ears, falling forward over the shoulders"},
+  {k:"flongwolf",g:"f",zh:"長版狼尾",d:"長層次、後面長",en:"a long wolf cut: long layered hair with shaggy wispy layers and curtain fringe"},
+  {k:"fupdo",g:"f",zh:"優雅盤髮",d:"全部盤起、露脖子",en:"an elegant low chignon updo with a few face-framing strands, neck visible"},
+  {k:"fsidepony",g:"f",zh:"側馬尾",d:"馬尾甩向一邊",en:"a side ponytail swept over one shoulder"},
+  {k:"fshortwave",g:"f",zh:"短波浪",d:"及肩、有波紋",en:"short wavy hair at chin length with soft S-shaped waves"},
+  {k:"fcurlbob",g:"f",zh:"內彎捲鮑伯",d:"鮑伯加捲度",en:"a bouncy curled bob with soft curled-in ends and side-swept bangs"},
+  {k:"ftopknot",g:"f",zh:"公主半丸",d:"頭頂半紮",en:"half-up top knot bun on the crown with the rest of the long hair worn down"}]},
+ {id:'hcolor',name:'髮色',hint:'',opts:[
+  {k:'black',zh:'純黑',d:'',en:'jet black hair'},
+  {k:'dbrown',zh:'深棕',d:'',en:'dark brown hair'},
+  {k:'chestnut',zh:'栗棕',d:'',en:'warm chestnut brown hair'},
+  {k:'ash',zh:'霧灰',d:'',en:'ash gray hair'},
+  {k:'blonde',zh:'淺金',d:'',en:'light blonde dyed hair'},
+  {k:"milktea",zh:"奶茶棕",d:"柔和偏灰米",en:"soft milk-tea beige brown hair"},
+  {k:"caramel",zh:"焦糖棕",d:"暖、亮",en:"warm caramel brown hair"},
+  {k:"ashbrown",zh:"亞麻棕",d:"冷調棕",en:"cool ash-brown flax hair"},
+  {k:"redbrown",zh:"紅棕",d:"帶銅紅光",en:"reddish copper-brown hair"},
+  {k:"wine",zh:"酒紅",d:"深紅、成熟",en:"deep burgundy wine-red hair"},
+  {k:"red",zh:"亮紅",d:"搶眼",en:"vivid bright red dyed hair"},
+  {k:"orange",zh:"橘色",d:"",en:"vivid orange dyed hair"},
+  {k:"cream",zh:"奶油金",d:"偏淺的暖金",en:"creamy butter-blonde hair"},
+  {k:"gold",zh:"亮金",d:"",en:"bright golden blonde hair"},
+  {k:"platinum",zh:"銀白",d:"白金色",en:"platinum silver-white hair"},
+  {k:"pink",zh:"粉色",d:"",en:"pastel pink dyed hair"},
+  {k:"lavender",zh:"薰衣草紫",d:"淡紫",en:"soft lavender purple hair"},
+  {k:"purple",zh:"深紫",d:"",en:"deep violet purple hair"},
+  {k:"blue",zh:"藍色",d:"",en:"vivid blue dyed hair"},
+  {k:"bluegray",zh:"霧藍灰",d:"",en:"smoky blue-gray hair"},
+  {k:"navy",zh:"藍黑",d:"黑裡透藍光",en:"blue-black hair with a navy sheen"},
+  {k:"green",zh:"墨綠",d:"",en:"dark emerald green dyed hair"},
+  {k:"highlight",zh:"挑染",d:"黑髮夾亮色",en:"dark hair with bright blonde highlight streaks"},
+  {k:"ombre",zh:"漸層染",d:"髮根深髮尾淺",en:"black roots fading into light brown ends, gradient ombre hair"},
+  {k:"inner",zh:"內層撞色",d:"藏在下面的亮色",en:"black hair with a vivid colored inner layer peeking out underneath"}]},
+ {id:'skin',name:'膚色',hint:'',opts:[
+  {k:'fair',zh:'白皙',d:'',en:'fair porcelain skin'},
+  {k:'light',zh:'自然偏白',d:'',en:'natural light skin tone'},
+  {k:'tan',zh:'小麥色',d:'',en:'warm tan skin tone'},
+  {k:'dark',zh:'偏黑',d:'',en:'deeper bronze skin tone'}]},
+ {id:'build',name:'臉部肉量',hint:'臉的瘦、胖，不是身材。',opts:[
+  {k:'lean',zh:'偏瘦削',d:'臉頰凹、骨感',en:'lean face with defined cheekbones and slightly hollow cheeks'},
+  {k:'avg',zh:'標準',d:'',en:'balanced healthy facial proportions'},
+  {k:'soft',zh:'圓潤',d:'臉頰有肉',en:'soft fuller cheeks'}]},
+ {id:'style',name:'顏型風格',hint:'整張臉給人的類型，可以和臉型、眼型一起選。',opts:[
+  {k:'dense',zh:'濃顏',d:'五官深、濃、立體',en:'strong bold features: deep defined eyes, thick dark brows, high nose bridge, high-contrast vivid face'},
+  {k:'light',zh:'淡顏',d:'五官淡、清透',en:'subtle delicate light features: fine brows, soft slender eyes, airy low-contrast face'},
+  {k:'salt',zh:'鹽系',d:'清爽、俐落、不膩',en:'a Japanese salt-face look: clean, refreshing, understated features'},
+  {k:'sugar',zh:'糖系',d:'甜、圓潤、大眼',en:'a sugar-face look: sweet soft rounded features and large bright eyes'},
+  {k:'dog',zh:'犬系',d:'圓眼下垂、親人',en:'a puppy-like face with round gentle downturned eyes and an eager friendly look'},
+  {k:'cat',zh:'貓系',d:'眼尾上揚、有距離',en:'a cat-like face with upturned almond eyes, small chin and aloof look'},
+  {k:'wolf',zh:'狼系',d:'眼神銳利、野',en:'a wolf-like face with sharp intense eyes and an angular jaw'},
+  {k:'firstlove',zh:'初戀臉',d:'乾淨、自然、懷念感',en:'a first-love face: pure, fresh, clean natural look with gentle warmth'},
+  {k:'fashion',zh:'高級臉',d:'骨相突出、模特感',en:'a high-fashion editorial face with striking cheekbones and sculpted bone structure'},
+  {k:'babyface',zh:'娃娃臉',d:'顯小、臉頰圓',en:'a youthful baby face with rounder cheeks, shorter chin and bigger eyes'},
+  {k:'classic',zh:'古典臉',d:'古裝劇的端莊',en:'classical East Asian beauty with elegant traditional features and dignified grace'},
+  {k:'sporty',zh:'運動系',d:'健康膚色、有活力',en:'a sporty athletic look with healthy sun-kissed skin and energetic eyes'},
+  {k:'tough',g:'m',zh:'硬漢',d:'方下巴、粗獷',en:'a rugged tough-guy face with a strong square jaw, heavy brow and light stubble'},
+  {k:'pretty',g:'m',zh:'花美男',d:'精緻漂亮',en:'a pretty-boy face with delicate, beautiful, refined features'},
+  {k:'queen',g:'f',zh:'御姐',d:'成熟、有氣場',en:'a mature elegant big-sister face with refined sharp features and a composed confident gaze'},
+  {k:'andro',g:'f',zh:'帥氣中性',d:'短髮、英氣',en:'an androgynous handsome-woman look with clean sharp features and a cool confident gaze'},
+  {k:"idol",zh:"偶像臉",d:"精緻、上鏡、舞台感",en:"an idol-group visual face: polished perfectly proportioned features, camera-ready brightness, star presence"},
+  {k:"kdrama",zh:"韓劇男女主",d:"乾淨、精緻、浪漫",en:"a Korean-drama lead face: clean refined features, soft romantic gaze, flawless skin"},
+  {k:"creamy",zh:"奶油系",d:"柔軟、溫暖、無攻擊性",en:"a soft creamy face: warm gentle rounded features, tender approachable look"},
+  {k:"youthful",zh:"少年少女感",d:"清爽、顯小",en:"a boyish or girlish youthful face: fresh clear features, a pure teenage-like charm"},
+  {k:"xia",zh:"古裝俠氣",d:"英挺、有俠義氣",en:"a heroic wuxia-style face: upright dignified features, clear bright eyes, chivalrous bearing"},
+  {k:"scholar",zh:"學霸臉",d:"乾淨、聰明、溫和",en:"a bright scholar face: clean intelligent features, calm clear eyes, neat studious look"},
+  {k:"elite",zh:"精英臉",d:"俐落、自信、有教養",en:"an elite professional face: sharp neat features, confident poised look, well-groomed"},
+  {k:"moody",zh:"氛圍感",d:"光影柔、眼神有故事",en:"a moody atmospheric face: soft melancholic gaze, cinematic, understated charisma"},
+  {k:"sweetcool",zh:"甜酷",d:"甜美臉蛋加冷眼神",en:"a sweet-cool face: sweet soft features combined with a cool aloof gaze"},
+  {k:"villain",zh:"反派臉",d:"邪魅、有壓迫感",en:"a charismatic villain face: sharp elegant features, intimidating cold gaze, a faint dangerous allure"},
+  {k:"wild",zh:"野性臉",d:"粗獷、自然、有力",en:"a wild natural face: strong rugged features, sun-touched skin, untamed intense gaze"},
+  {k:"puredesire",g:"f",zh:"純欲",d:"清純臉蛋帶一點誘惑",en:"a pure-yet-alluring face: innocent fresh features with a slightly seductive soft gaze"},
+  {k:"warmguy",g:"m",zh:"暖男臉",d:"親切、溫暖、有安全感",en:"a warm reliable nice-guy face: kind gentle eyes, soft friendly features, reassuring look"},
+  {k:"playboy",g:"m",zh:"浪子臉",d:"輕佻、迷人、帶電",en:"a charming playboy face: flirtatious half-lidded eyes, effortless magnetism, a slight smirk"}]},
+ {id:'vibe',name:'氣質',hint:'這是拉開角色差距最有效的一項。',opts:[
+  {k:'sunny',zh:'陽光開朗',d:'',en:'a bright, sunny, friendly vibe'},
+  {k:'cold',zh:'冷酷',d:'',en:'a cold, aloof, intense vibe'},
+  {k:'gentle',zh:'溫柔',d:'',en:'a gentle, warm, soft-spoken vibe'},
+  {k:'gloomy',zh:'憂鬱',d:'',en:'a quiet, melancholic, introverted vibe'},
+  {k:'bookish',zh:'書卷氣',d:'',en:'a clean, bookish, intellectual vibe'},
+  {k:'rogue',zh:'痞氣',d:'',en:'a roguish, cocky, playful-bad-boy or bad-girl vibe'},
+  {k:'pure',zh:'清純',d:'',en:'an innocent, pure, fresh-faced vibe'},
+  {k:'mature',zh:'成熟穩重',d:'',en:'a mature, composed, dependable vibe'},
+  {k:'cheeky',zh:'俏皮',d:'',en:'a cheeky, lively, mischievous vibe'},
+  {k:'broken',zh:'破碎感',d:'眼眶微紅、易碎',en:'a fragile broken-hearted vibe with glistening, slightly reddened eyes'},
+  {k:'cool',zh:'清冷',d:'疏離、不食煙火',en:'a cool, ethereal, untouchable vibe with a serene distant gaze'},
+  {k:'weary',zh:'厭世',d:'半垂眼、提不起勁',en:'a world-weary, jaded vibe with half-lidded indifferent eyes'},
+  {k:'lazy',zh:'慵懶',d:'鬆散、無所謂',en:'a lazy, languid vibe with relaxed heavy eyelids'},
+  {k:'sickly',zh:'病弱',d:'蒼白、惹人憐',en:'a frail, pale sickly-beauty vibe with a weak gentle gaze'},
+  {k:'noble',zh:'貴氣',d:'下巴微抬、矜持',en:'an aristocratic noble vibe with a refined proud gaze'},
+  {k:'mystery',zh:'神秘',d:'眼神看不透',en:'a mysterious, enigmatic vibe with a deep unreadable gaze'},
+  {k:'sly',zh:'腹黑',d:'嘴角一抹算計',en:'a sly, scheming vibe with a faint knowing smirk'},
+  {k:'stubborn',zh:'倔強',d:'抿唇、不服輸',en:'a stubborn, defiant vibe with firmly pressed lips'},
+  {k:'devoted',zh:'深情',d:'眼神專注溫熱',en:'a deeply affectionate, devoted vibe with a warm intense gaze'},
+  {k:'worldly',zh:'滄桑',d:'有故事的疲憊',en:'a weathered, worldly vibe with tired knowing eyes'},
+  {k:'ascetic',zh:'禁慾系',d:'扣好扣子、克制',en:'a restrained, self-disciplined vibe with calm controlled expression and very neat grooming'},
+  {k:'heroic',zh:'英氣',d:'眼神明亮、俐落',en:'a dashing, spirited heroic vibe with bright sharp confident eyes'},
+  {k:'sweet',zh:'甜美',d:'笑起來很甜',en:'a sweet, adorable vibe with a warm closed-lip smile and sparkling eyes'},
+  {k:'boynext',zh:'鄰家',d:'親切、沒距離',en:'a friendly, approachable next-door vibe'},
+  {k:'airhead',zh:'呆萌',d:'放空、有點懵',en:'a dreamy, clueless cute vibe with slightly wide blank eyes'},
+  {k:'tsun',zh:'傲嬌',d:'嘟嘴、彆扭',en:'a proud tsundere vibe with a slight pout and a shy annoyed glance'},
+  {k:'artsy',zh:'文青',d:'隨性、有想法',en:'an artsy indie vibe with a contemplative gaze'},
+  {k:'power',zh:'氣場強',d:'壓得住場',en:'a commanding, powerful presence with a steady dominant gaze'},
+  {k:"aloof",zh:"孤傲",d:"不屑與人親近",en:"an aloof proud vibe: chin slightly lifted, distant disdainful gaze, untouchable"},
+  {k:"stern",zh:"嚴肅",d:"不苟言笑",en:"a stern serious vibe: firm set mouth, focused heavy gaze, no hint of a smile"},
+  {k:"flirty",zh:"撩人",d:"眼神帶電",en:"a flirty charming vibe: playful teasing eyes, a hint of a smile, magnetic"},
+  {k:"cynical",zh:"玩世不恭",d:"什麼都不在乎",en:"a cynical devil-may-care vibe: sardonic half-smile, one brow slightly raised, carefree defiance"},
+  {k:"honest",zh:"憨厚",d:"老實、可靠",en:"an honest simple good-natured vibe: kind sincere eyes, a shy gentle smile, down-to-earth"},
+  {k:"lively",zh:"靈動",d:"眼神很活、有想法",en:"a lively spirited vibe: bright quick eyes, expressive face, playful energy"},
+  {k:"intellect",zh:"知性",d:"聰明、沉穩",en:"an intellectual poised vibe: calm thoughtful gaze, composed refined expression"},
+  {k:"elegant",zh:"優雅",d:"舉止從容",en:"an elegant graceful vibe: serene composed posture, refined gentle gaze"},
+  {k:"jade",zh:"溫潤如玉",d:"溫和有教養",en:"a gentle jade-like refined vibe: soft warm eyes, serene courteous smile, cultured"},
+  {k:"rebel",zh:"反骨",d:"不服管、叛逆",en:"a rebellious defiant vibe: challenging gaze, slightly raised chin, restless edge"},
+  {k:"naive",zh:"單純",d:"乾乾淨淨、容易信人",en:"a naive innocent vibe: wide clear trusting eyes, open sincere expression"},
+  {k:"carefree",zh:"灑脫",d:"自在隨性、不被拘束",en:"a carefree free-spirited vibe: relaxed easy smile, unbothered open expression"},
+  {k:"taciturn",zh:"沉默寡言",d:"話少、藏得很深",en:"a quiet taciturn vibe: still reserved expression, lowered watchful eyes, held-back emotions"},
+  {k:"lonely",zh:"孤獨感",d:"看起來沒人陪",en:"a lonely isolated vibe: far-away gaze, slightly sunken shoulders, quiet sadness"}]},
+ {id:'expr',name:'表情',hint:'眼型要看清楚，建議用不笑。',opts:[
+  {k:'neutral',zh:'不笑冷臉',d:'',en:'calm neutral expression with relaxed closed lips, no smile'},
+  {k:'slight',zh:'淡淡微笑',d:'',en:'a faint slight smile with closed lips'},
+  {k:'soft',zh:'溫和放鬆',d:'',en:'a soft relaxed gentle expression'},
+  {k:"bigsmile",zh:"開懷大笑",d:"露齒、眼睛瞇",en:"a big joyful laughing smile showing teeth, eyes crinkled with happiness"},
+  {k:"toothy",zh:"露齒微笑",d:"",en:"a bright warm smile showing the upper teeth"},
+  {k:"crescent",zh:"笑瞇眼",d:"眼睛彎成月牙",en:"a cheerful smile with the eyes curved into happy crescents",loose:1},
+  {k:"smirk",zh:"單邊嘴角",d:"",en:"a one-sided smirk, only one corner of the mouth raised"},
+  {k:"wink",zh:"眨一隻眼",d:"",en:"playfully winking one eye with a cheeky smile",loose:1},
+  {k:"tongue",zh:"吐舌頭",d:"",en:"playfully sticking out the tongue a little, cheeky"},
+  {k:"surprised",zh:"驚訝",d:"",en:"surprised, eyebrows raised, eyes wide, lips slightly parted"},
+  {k:"angry",zh:"生氣",d:"",en:"angry, furrowed brows, tense jaw, intense glare"},
+  {k:"sulk",zh:"嘟嘴賭氣",d:"",en:"pouting with slightly puffed cheeks, sulking"},
+  {k:"shy",zh:"害羞",d:"臉微紅、眼神閃",en:"shy, slightly flushed cheeks, eyes glancing aside, a small bashful smile",loose:1},
+  {k:"sad",zh:"難過",d:"眼眶含淚",en:"sad, drooping brows, downturned mouth, eyes glistening with unshed tears"},
+  {k:"cry",zh:"落淚",d:"",en:"crying, tears rolling down the cheeks, red-rimmed eyes",loose:1},
+  {k:"tired",zh:"疲憊",d:"",en:"exhausted, heavy eyelids, slack tired expression"},
+  {k:"serious",zh:"認真專注",d:"",en:"a serious focused expression, firm gaze, lips set"},
+  {k:"puzzled",zh:"疑惑",d:"挑眉、歪頭",en:"puzzled, one eyebrow raised, head tilted slightly",loose:1},
+  {k:"disdain",zh:"不屑",d:"",en:"contemptuous, one eyebrow raised, upper lip slightly curled"},
+  {k:"worried",zh:"擔心",d:"",en:"worried, inner brows knitted upward, anxious eyes"},
+  {k:"awkward",zh:"尷尬",d:"",en:"an awkward nervous half-smile, slightly embarrassed"}]},
+ {id:'feat',name:'特徵',hint:'可複選。',multi:true,opts:[
+  {k:'tear',zh:'淚痣',d:'眼下一顆痣',en:'a small tear mole under one eye'},
+  {k:'freckle',zh:'雀斑',d:'',en:'light freckles across the nose and cheeks'},
+  {k:'dimple',zh:'酒窩',d:'',en:'visible dimples'},
+  {k:'aegyo',zh:'臥蠶',d:'',en:'soft aegyo-sal under the eyes'},
+  {k:'stubble',zh:'鬍渣',g:'m',d:'',en:'light stubble on the jaw'},
+  {k:'mmole',zh:'嘴角痣',d:'',en:'a small beauty mark near the corner of the mouth'},
+  {k:'tooth',zh:'虎牙',d:'',en:'small cute canine teeth slightly visible'},
+  {k:'scar',zh:'眉尾小疤',d:'',en:'a small scar through one eyebrow'},
+  {k:"nosemole",zh:"鼻翼痣",d:"",en:"a tiny beauty mole on the side of the nose"},
+  {k:"cheekmole",zh:"臉頰痣",d:"",en:"a small mole on the cheek"},
+  {k:"browmole",zh:"眉尾痣",d:"",en:"a small mole at the end of one eyebrow"},
+  {k:"darkcircle",zh:"黑眼圈",d:"睡不飽",en:"faint dark circles under the eyes"},
+  {k:"blush",zh:"腮紅臉頰",d:"",en:"rosy flushed cheeks"},
+  {k:"acne",zh:"青春痘",d:"",en:"a few small pimples on the forehead and cheeks"},
+  {k:"laughline",zh:"笑紋",d:"",en:"light laugh lines around the eyes and mouth"},
+  {k:"cupid",zh:"唇珠",d:"",en:"a prominent cupid's bow lip bead"},
+  {k:"braces",zh:"牙套",d:"",en:"visible metal dental braces"},
+  {k:"bandaid",zh:"臉頰 OK 繃",d:"",en:"a small band-aid on the cheek"},
+  {k:"sweat",zh:"汗珠",d:"運動完",en:"beads of sweat on the forehead, flushed"},
+  {k:"hazel",zh:"淺棕瞳",d:"",en:"light hazel-brown irises"},
+  {k:"hetero",zh:"異色瞳",d:"一深一淺",en:"heterochromia: one dark brown eye and one pale amber eye"},
+  {k:"goatee",g:"m",zh:"山羊鬍",d:"",en:"a neat goatee"},
+  {k:"beard",g:"m",zh:"落腮鬍",d:"修短的",en:"a short trimmed full beard"},
+  {k:"mustache",g:"m",zh:"八字鬍",d:"",en:"a thin mustache"},
+  {k:"redlip",g:"f",zh:"紅唇",d:"",en:"bold red lipstick"},
+  {k:"smoky",g:"f",zh:"煙燻眼妝",d:"",en:"smoky eye makeup"}]},
+ {id:'acc',name:'配件',hint:'可複選。眼鏡、耳飾、帽子、耳機等戴在身上的東西。',multi:true,opts:[
+  {k:"glasses",zh:"細框眼鏡",d:"金屬細框",en:"thin metal-frame glasses"},
+  {k:"bglasses",zh:"黑框眼鏡",d:"",en:"black thick-frame glasses"},
+  {k:"roundg",zh:"圓框眼鏡",d:"",en:"round wire-rim glasses"},
+  {k:"halfg",zh:"半框眼鏡",d:"上緣有框",en:"browline half-rim glasses"},
+  {k:"rimless",zh:"無框眼鏡",d:"",en:"rimless glasses"},
+  {k:"goldg",zh:"金邊眼鏡",d:"斯文",en:"thin gold-frame glasses"},
+  {k:"tortoise",zh:"玳瑁框眼鏡",d:"",en:"tortoiseshell-frame glasses"},
+  {k:"clearg",zh:"透明框眼鏡",d:"",en:"clear transparent-frame glasses"},
+  {k:"catg",g:"f",zh:"貓眼框眼鏡",d:"",en:"cat-eye glasses"},
+  {k:"sunglass",zh:"圓墨鏡",d:"",en:"small round tinted sunglasses"},
+  {k:"sunhead",zh:"墨鏡掛頭上",d:"",en:"sunglasses pushed up on the head"},
+  {k:"earring",zh:"耳釘",d:"",en:"a small stud earring"},
+  {k:"hoop",zh:"圈圈耳環",d:"",en:"hoop earrings"},
+  {k:"pearl",zh:"珍珠耳環",d:"",en:"pearl earrings"},
+  {k:"dangle",g:"f",zh:"垂墜耳環",d:"",en:"long dangling earrings"},
+  {k:"crossear",zh:"十字架耳環",d:"",en:"a cross earring"},
+  {k:"multiear",zh:"耳骨多孔",d:"",en:"multiple ear piercings along the ear"},
+  {k:"cap",zh:"棒球帽",d:"",en:"a black baseball cap"},
+  {k:"beanie",zh:"毛帽",d:"",en:"a knit beanie"},
+  {k:"bucket",zh:"漁夫帽",d:"",en:"a bucket hat"},
+  {k:"beret",g:"f",zh:"貝雷帽",d:"",en:"a beret"},
+  {k:"sweatband",zh:"運動髮帶",d:"",en:"a sports headband"},
+  {k:"hairband",g:"f",zh:"髮箍",d:"",en:"a hairband"},
+  {k:"clip",zh:"小髮夾",d:"",en:"small hair clips"},
+  {k:"ribbon",g:"f",zh:"蝴蝶結髮飾",d:"",en:"a bow hair ribbon"},
+  {k:"headphones",zh:"頭戴耳機",d:"",en:"over-ear headphones worn on the head"},
+  {k:"neckphones",zh:"耳機掛脖子",d:"",en:"headphones hanging around the neck"},
+  {k:"earbud",zh:"單邊耳機",d:"",en:"a wireless earbud in one ear"},
+  {k:"mask",zh:"口罩拉下巴",d:"",en:"a surgical mask pulled down under the chin"},
+  {k:"necklace",zh:"細項鍊",d:"",en:"a thin chain necklace"},
+  {k:"choker",g:"f",zh:"頸鍊",d:"",en:"a choker necklace"},
+  {k:"scarf",zh:"圍巾",d:"",en:"a scarf"},
+  {k:"tie",zh:"鬆開的領帶",d:"",en:"a loosened necktie over a white collared shirt"}]}
+];
+const ORDER=['age','face','eyes','brows','nose','mouth','hair','hcolor','skin','build','style','vibe','expr','feat','acc'];
+const KEY='facepicker.v1', CKEY='facepicker.chars';
+let S={gender:'m',sel:{}}; let cur='eyes';
+// 儲存失敗（瀏覽器擋 localStorage）時不能讓畫面卡住，所以全部包起來
+const store={
+  get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+  set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}
+};
+try{const r=JSON.parse(store.get(KEY)||'null');if(r&&r.sel)S=r}catch(e){}
+const MOVED=['glasses','bglasses','earring'];
+function migrate(s){if(!s||!s.sel)return s;const f=s.sel.feat;if(Array.isArray(f)){const mv=f.filter(k=>MOVED.includes(k));if(mv.length){s.sel.feat=f.filter(k=>!MOVED.includes(k));s.sel.acc=(s.sel.acc||[]).concat(mv)}}return s}
+S=migrate(S);
+const $=id=>document.getElementById(id);
+const cat=id=>CATS.find(c=>c.id===id);
+const visible=c=>c.opts.filter(o=>!o.g||o.g===S.gender);
+function persist(){store.set(KEY,JSON.stringify(S))}
+function toast(t){const m=$('msg');m.textContent=t;m.classList.add('show');setTimeout(()=>m.classList.remove('show'),1400)}
+function selOf(id){const c=cat(id),v=S.sel[id];return c.multi?(v||[]):v}
+function label(id){const c=cat(id),v=selOf(id);if(c.multi)return (v||[]).map(k=>c.opts.find(o=>o.k===k)?.zh).filter(Boolean).join('、');const o=c.opts.find(o=>o.k===v);return o?o.zh:''}
+
+function renderNav(){
+  const nav=$('nav'),sx=nav.scrollLeft;nav.innerHTML='<h1>選臉器</h1>';
+  ORDER.forEach(id=>{const c=cat(id),b=document.createElement('button');if(id===cur)b.className='on';
+    b.innerHTML=`<span>${c.name}</span><span class="v">${label(id)}</span>`;b.onclick=()=>{cur=id;render();if(matchMedia('(max-width:760px)').matches)scrollTo(0,0)};nav.appendChild(b)});
+  nav.scrollLeft=sx;
+}
+function renderGrid(){
+  const c=cat(cur);$('ct').textContent=c.name;$('ch').textContent=c.hint||'';
+  const g=$('grid');g.innerHTML='';
+  visible(c).forEach(o=>{
+    const on=c.multi?(selOf(c.id).includes(o.k)):(selOf(c.id)===o.k);
+    const d=document.createElement('div');d.className='card'+(on?' on':'');
+    const key=`${c.id}/${S.gender}_${o.k}`,sp=SPRITES[key],has=!!sp;
+    const pic=has?`<div class="sp" role="img" aria-label="${o.zh}" style="background-image:url(img/${sp[0]}.jpg);background-size:500% ${sp[3]*100}%;background-position:${sp[1]}% ${sp[2]}%"></div>`:`<div class="ph">${o.zh.slice(0,2)}</div>`;
+    d.innerHTML=`${pic}<div class="t"><b>${o.zh}</b><span>${o.d||''}</span>${has?'':'<span class="nopic">示意圖待補</span>'}</div>`;
+    d.onclick=()=>pick(c,o.k);g.appendChild(d)});
+}
+function pick(c,k){
+  if(c.multi){const a=S.sel[c.id]=S.sel[c.id]||[];const i=a.indexOf(k);i>=0?a.splice(i,1):a.push(k)}
+  else S.sel[c.id]=(S.sel[c.id]===k)?undefined:k;
+  persist();render();
+}
+function build(){
+  const g=S.gender,man=g==='m'?'man':'woman',pron=g==='m'?'his':'her';
+  const parts=[];const gv=id=>{const c=cat(id),v=S.sel[id];if(!v)return null;if(c.multi)return v.map(k=>c.opts.find(o=>o.k===k)?.en).filter(Boolean);return c.opts.find(o=>o.k===v)?.en||null};
+  const age=(gv('age')||'in his or her twenties').replace('his or her',pron);
+  const head=`Striking photorealistic portrait of an extremely ${g==='m'?'handsome':'beautiful'} East Asian ${man}, ${age}`;
+  const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+  const seg=[];
+  ['style','face','build'].forEach(i=>{const v=gv(i);if(v)seg.push(cap(v))});
+  const eyes=gv('eyes');if(eyes)seg.push('The eyes are '+eyes);
+  const br=gv('brows');if(br)seg.push(cap(br));
+  const n=gv('nose');if(n)seg.push(cap(n));
+  const m=gv('mouth');if(m)seg.push(cap(m));
+  const h=gv('hair'),hc=gv('hcolor');if(h||hc)seg.push(cap([h,hc].filter(Boolean).join(', ')));
+  const sk=gv('skin');if(sk)seg.push(cap(sk));
+  const f=gv('feat');if(f&&f.length)seg.push(cap(f.join(', ')));
+  const ac=gv('acc');if(ac&&ac.length)seg.push(`The ${man} is wearing ${ac.join(', ')}`);
+  const v=gv('vibe');if(v)seg.push(cap(v));
+  const ex=gv('expr')||'calm neutral expression with relaxed closed lips, no smile';
+  const exo=cat('expr').opts.find(x=>x.k===S.sel.expr),look=(exo&&exo.loose)?'face toward the camera':'head straight and level, face directly toward the camera, eyes fully open looking straight into the lens';
+  const tail=`${cap(ex)}, ${look}, soft directional cinematic light with gentle shadows, clean muted background, shoulders-up, plain dark shirt, flawless natural skin texture, sharp focus on the face`;
+  return head+'. '+seg.join('. ')+(seg.length?'. ':'')+tail+'.';
+}
+function renderSum(){
+  const s=$('sum');s.innerHTML='';
+  const gc=document.createElement('span');gc.className='chip';gc.innerHTML='<em>性別</em>'+(S.gender==='m'?'男':'女');s.appendChild(gc);
+  ORDER.forEach(id=>{const l=label(id);if(!l)return;const c=document.createElement('span');c.className='chip';c.innerHTML=`<em>${cat(id).name}</em>${l}`;s.appendChild(c)});
+  $('en').value=build();
+}
+function renderGender(){
+  ['gtog','mtop'].forEach(tid=>{const t=$(tid);t.innerHTML='';
+  [['m','男'],['f','女']].forEach(([k,z])=>{const b=document.createElement('button');b.className='btn'+(S.gender===k?' on':'');b.textContent=z;
+    b.onclick=()=>{if(S.gender===k)return;S.gender=k;['hair','style','feat','acc'].forEach(id=>{const c=cat(id),v=S.sel[id];const ok=o=>!o.g||o.g===k;
+        if(c.multi)S.sel[id]=(v||[]).filter(x=>ok(c.opts.find(o=>o.k===x)));else if(v&&!ok(c.opts.find(o=>o.k===v)))S.sel[id]=undefined});
+      persist();render()};t.appendChild(b)});});
+}
+function chars(){try{return JSON.parse(store.get(CKEY)||'[]')}catch(e){return[]}}
+function renderChars(){
+  const w=$('saved');w.innerHTML='';
+  chars().forEach((c,i)=>{const d=document.createElement('div');d.className='saved';d.innerHTML=`<span>${c.name}</span><span></span>`;
+    const sp=d.lastChild;const l=document.createElement('button');l.className='btn';l.textContent='載入';l.onclick=()=>{S=migrate(JSON.parse(JSON.stringify(c.data)));persist();render();toast('已載入 '+c.name)};
+    const x=document.createElement('button');x.className='btn';x.textContent='刪除';x.onclick=()=>{const a=chars();a.splice(i,1);store.set(CKEY,JSON.stringify(a));renderChars()};
+    sp.append(l,x);w.appendChild(d)});
+}
+function render(){renderNav();renderGrid();renderGender();renderSum();renderChars()}
+function ask(title,text,ok){$('dt').textContent=title;$('dx').value=text;$('dok').hidden=!ok;
+  $('dok').onclick=()=>{ok($('dx').value);$('dlg').close()};$('dlg').showModal()}
+$('dno').onclick=()=>$('dlg').close();
+function copyText(t){
+  const manual=()=>ask('無法自動複製，請長按全選後複製',t);
+  try{navigator.clipboard.writeText(t).then(()=>toast('已複製'),manual)}catch(e){manual()}
+}
+$('cpEn').onclick=()=>copyText(build());
+$('reset').onclick=()=>{S.sel={};persist();render()};
+$('rand').onclick=()=>{
+  S.sel={};
+  ORDER.forEach(id=>{const c=cat(id),o=visible(c);if(c.multi){const n=Math.floor(Math.random()*3);S.sel[id]=[];const pool=[...o];for(let i=0;i<n&&pool.length;i++)S.sel[id].push(pool.splice(Math.floor(Math.random()*pool.length),1)[0].k)}
+    else if(id==='expr')S.sel[id]='neutral';
+    else S.sel[id]=o[Math.floor(Math.random()*o.length)].k});
+  persist();render();
+};
+$('save').onclick=()=>{const n=$('nm').value.trim();if(!n)return toast('請先輸入角色名稱');const a=chars();const i=a.findIndex(x=>x.name===n);const e={name:n,data:JSON.parse(JSON.stringify(S))};i>=0?a[i]=e:a.push(e);store.set(CKEY,JSON.stringify(a));renderChars();toast('已儲存 '+n)};
+$('exp').onclick=()=>copyText(JSON.stringify(chars()));
+$('imp').onclick=()=>ask('把匯出的角色卡文字貼在下面','',t=>{try{const a=JSON.parse(t);const m=chars();a.forEach(x=>{const i=m.findIndex(y=>y.name===x.name);i>=0?m[i]=x:m.push(x)});store.set(CKEY,JSON.stringify(m));renderChars();toast('已匯入')}catch(_){toast('格式不對')}});
+$('mrand').onclick=()=>{$('rand').click();toast('已隨機搭配')};
+$('mcp').onclick=()=>$('cpEn').click();
+render();
+</script>
+</body>
+</html>
